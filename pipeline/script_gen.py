@@ -1,0 +1,47 @@
+"""Step 1: ask Claude for a short video script as structured JSON."""
+import json
+import re
+import anthropic
+
+PROMPT = """You write scripts for faceless YouTube Shorts.
+Niche: {niche}
+Tone: {tone}
+Language: {language}
+Target spoken length: about {seconds} seconds (roughly {words} words total).
+
+Topics already covered (do NOT repeat or closely resemble):
+{history}
+
+Rules:
+- Pick ONE specific, true, verifiable fact or story. No vague claims.
+- First line must be a hook that makes people stay.
+- Split the narration into 5-8 short lines, one idea per line.
+- For each line give 1-2 English stock-footage search keywords that visually fit.
+- Last line should invite a follow or comment, in one short sentence.
+
+Return ONLY JSON in this shape:
+{{"topic": "short topic label",
+ "title": "YouTube title under 80 chars",
+ "description": "2 sentence description with 3 hashtags",
+ "lines": [{{"text": "narration line", "keywords": "stock footage search"}}]}}"""
+
+
+def generate_script(cfg, history):
+    client = anthropic.Anthropic()
+    words = int(cfg["video"]["target_seconds"] * 2.5)
+    prompt = PROMPT.format(
+        niche=cfg["niche"], tone=cfg["tone"], language=cfg["language"],
+        seconds=cfg["video"]["target_seconds"], words=words,
+        history="\n".join(f"- {h}" for h in history[-60:]) or "(none yet)",
+    )
+    msg = client.messages.create(
+        model=cfg["models"]["script_model"], max_tokens=1500,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    text = msg.content[0].text
+    match = re.search(r"\{.*\}", text, re.S)
+    if not match:
+        raise RuntimeError(f"No JSON in model reply: {text[:200]}")
+    data = json.loads(match.group(0))
+    assert data["lines"], "Script has no lines"
+    return data

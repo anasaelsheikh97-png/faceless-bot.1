@@ -1,0 +1,24 @@
+# Change the niche here. Nothing else in the code needs editing.
+niche: "surprising daily facts about science, history and the human body"
+tone: "curious, fast-paced, friendly"
+language: "English"
+
+video:
+  target_seconds: 35        # Shorts must be under 60s
+  width: 1080
+  height: 1920
+  clips_per_video: 6
+
+models:
+  script_model: "claude-sonnet-5-5"
+  tts_model: "eleven_multilingual_v2"
+  # Pick a voice ID from your ElevenLabs voice library
+  elevenlabs_voice_id: "21m00Tcm4TlvDq8ikWAM"
+
+youtube:
+  privacy_status: "private"   # keep "private" until you have reviewed a few videos, then use "public"
+  category_id: "27"           # 27 = Education
+  tags: ["facts", "shorts", "didyouknow"]
+
+# Topics already used are stored here so videos don't repeat
+history_file: "history.json"
