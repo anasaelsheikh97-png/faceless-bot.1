@@ -7,7 +7,7 @@ Change the niche in `config.yaml`. Nothing else needs editing.
 ## 1. Accounts and keys
 - Anthropic API key (console.anthropic.com)
 - ElevenLabs API key (elevenlabs.io), pick a voice ID and put it in `config.yaml`
-- Pexels API key (pexels.com/api), free
+- Pixabay API key (pixabay.com/api/docs, free, instant). Pexels also works if you already have a key: set PEXELS_API_KEY instead.
 - YouTube: in Google Cloud Console create a project, enable **YouTube Data API v3**, create an **OAuth client ID (Desktop app)**, download it as `client_secret.json`
 
 ## 2. Run it locally first
@@ -25,7 +25,7 @@ python main.py                                # uploads (private by default)
 
 ## 3. Run it daily for free (GitHub Actions)
 1. Push this folder to a **private** GitHub repo.
-2. Repo Settings > Secrets > Actions, add: `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `PEXELS_API_KEY`, `YT_TOKEN_JSON` (paste the full contents of `token.json`).
+2. Repo Settings > Secrets > Actions, add: `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `PIXABAY_API_KEY`, `YT_TOKEN_JSON` (paste the full contents of `token.json`).
 3. The workflow in `.github/workflows/daily.yml` runs every day at 15:00 UTC. Test it from the Actions tab with "Run workflow".
 
 ## Things that will trip you up
