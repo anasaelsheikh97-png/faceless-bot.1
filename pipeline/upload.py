@@ -11,10 +11,10 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 
 def _credentials():
     if os.path.exists("token.json"):
-        creds = Credentials.from_authorized_user_file("token.json", SCOPES)
+        creds = Credentials.from_authorized_user_file("token.json")
     elif os.environ.get("YT_TOKEN_JSON"):
         creds = Credentials.from_authorized_user_info(
-            json.loads(os.environ["YT_TOKEN_JSON"]), SCOPES)
+            json.loads(os.environ["YT_TOKEN_JSON"]))
     else:
         raise RuntimeError("No YouTube credentials. Run: python auth_youtube.py")
     if not creds.valid:

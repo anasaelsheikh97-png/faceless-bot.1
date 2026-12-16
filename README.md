@@ -37,3 +37,6 @@ python main.py                                # uploads (private by default)
 
 ## TikTok / Instagram
 Their APIs are restricted. Easiest route: have `main.py` save to `output/`, then use Buffer, Publer, Metricool, or a Make/n8n flow to cross-post.
+
+## YouTube login from a phone (no computer)
+Open `colab/youtube_login.ipynb` in Google Colab (colab.research.google.com > GitHub tab, or upload the file). It uses a "TVs and Limited Input devices" OAuth client, shows you a code to enter at google.com/device, and gives you the text for the `YT_TOKEN_JSON` secret.
