@@ -10,7 +10,8 @@ video:
   clips_per_video: 6
 
 models:
-  script_model: "claude-sonnet-5-5"
+  script_model: "claude-sonnet-5-5"   # used only if GEMINI_API_KEY is not set
+  gemini_model: "gemini-2.5-flash"
   tts_model: "eleven_multilingual_v2"
   # Pick a voice ID from your ElevenLabs voice library
   elevenlabs_voice_id: "21m00Tcm4TlvDq8ikWAM"

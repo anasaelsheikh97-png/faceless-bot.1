@@ -1,7 +1,11 @@
-"""Step 1: ask Claude for a short video script as structured JSON."""
+"""Step 1: ask an LLM for a short video script as structured JSON.
+
+Uses Gemini if GEMINI_API_KEY is set (free tier), otherwise Anthropic.
+"""
 import json
+import os
 import re
-import anthropic
+import requests
 
 PROMPT = """You write scripts for faceless YouTube Shorts.
 Niche: {niche}
@@ -26,19 +30,37 @@ Return ONLY JSON in this shape:
  "lines": [{{"text": "narration line", "keywords": "stock footage search"}}]}}"""
 
 
+def _ask_gemini(cfg, prompt):
+    model = cfg["models"].get("gemini_model", "gemini-2.5-flash")
+    r = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+        json={"contents": [{"parts": [{"text": prompt}]}],
+              "generationConfig": {"responseMimeType": "application/json"}},
+        timeout=120,
+    )
+    r.raise_for_status()
+    return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+
+
+def _ask_anthropic(cfg, prompt):
+    import anthropic
+    msg = anthropic.Anthropic().messages.create(
+        model=cfg["models"]["script_model"], max_tokens=1500,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return msg.content[0].text
+
+
 def generate_script(cfg, history):
-    client = anthropic.Anthropic()
     words = int(cfg["video"]["target_seconds"] * 2.5)
     prompt = PROMPT.format(
         niche=cfg["niche"], tone=cfg["tone"], language=cfg["language"],
         seconds=cfg["video"]["target_seconds"], words=words,
         history="\n".join(f"- {h}" for h in history[-60:]) or "(none yet)",
     )
-    msg = client.messages.create(
-        model=cfg["models"]["script_model"], max_tokens=1500,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    text = msg.content[0].text
+    ask = _ask_gemini if os.environ.get("GEMINI_API_KEY") else _ask_anthropic
+    text = ask(cfg, prompt)
     match = re.search(r"\{.*\}", text, re.S)
     if not match:
         raise RuntimeError(f"No JSON in model reply: {text[:200]}")
