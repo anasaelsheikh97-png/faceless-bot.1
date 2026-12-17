@@ -40,3 +40,8 @@ Their APIs are restricted. Easiest route: have `main.py` save to `output/`, then
 
 ## YouTube login from a phone (no computer)
 Open `colab/youtube_login.ipynb` in Google Colab (colab.research.google.com > GitHub tab, or upload the file). It uses a "TVs and Limited Input devices" OAuth client, shows you a code to enter at google.com/device, and gives you the text for the `YT_TOKEN_JSON` secret.
+
+### No Colab: log in to YouTube with GitHub Actions
+1. Add repo secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (the "TVs and Limited Input devices" OAuth client).
+2. Actions tab > "YouTube login (run once)" > Run workflow. Open the run, then the job log: it prints a code to enter at google.com/device.
+3. After you approve, open the run's Summary page, copy the block into the secret `YT_TOKEN_JSON`, then delete the run.
