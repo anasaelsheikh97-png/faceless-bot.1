@@ -5,6 +5,7 @@ Uses Gemini if GEMINI_API_KEY is set (free tier), otherwise Anthropic.
 import json
 import os
 import re
+import time
 import requests
 
 PROMPT = """You write scripts for faceless YouTube Shorts.
@@ -60,13 +61,28 @@ def _pick_available_model():
     return sorted(names)[-1]
 
 
+def _call_with_retries(model, prompt, tries=4):
+    """Retry on busy/overloaded replies (429, 5xx) with growing waits."""
+    r = None
+    for attempt in range(tries):
+        r = _gemini_call(model, prompt)
+        if r.status_code not in (429, 500, 502, 503, 504):
+            return r
+        wait = 10 * (attempt + 1)
+        print(f"Gemini busy ({r.status_code}) on {model}, retrying in {wait}s", flush=True)
+        time.sleep(wait)
+    return r
+
+
 def _ask_gemini(cfg, prompt):
     model = cfg["models"].get("gemini_model", "gemini-flash-latest")
-    r = _gemini_call(model, prompt)
-    if r.status_code == 404:  # model name retired or renamed: find a current one
-        model = _pick_available_model()
-        print(f"Configured Gemini model not found, using {model}", flush=True)
-        r = _gemini_call(model, prompt)
+    r = _call_with_retries(model, prompt)
+    if r.status_code in (404, 429, 500, 502, 503, 504):
+        # configured model gone or still overloaded: try a different current flash model
+        alt = _pick_available_model()
+        if alt != model:
+            print(f"Switching Gemini model to {alt}", flush=True)
+            r = _call_with_retries(alt, prompt)
     r.raise_for_status()
     return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
