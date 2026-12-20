@@ -12,7 +12,8 @@ def synthesize(text, out_path, cfg):
         json={"text": text, "model_id": cfg["models"]["tts_model"]},
         timeout=120,
     )
-    r.raise_for_status()
+    if r.status_code >= 400:
+        raise RuntimeError(f"ElevenLabs error {r.status_code}: {r.text[:300]}")
     with open(out_path, "wb") as f:
         f.write(r.content)
     return out_path
