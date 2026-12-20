@@ -32,58 +32,72 @@ Return ONLY JSON in this shape:
 
 
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+RETRY_CODES = (429, 500, 502, 503, 504)
+
+
+def _headers():
+    return {"x-goog-api-key": os.environ["GEMINI_API_KEY"]}
 
 
 def _gemini_call(model, prompt):
     return requests.post(
         f"{GEMINI_BASE}/models/{model}:generateContent",
-        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+        headers=_headers(),
         json={"contents": [{"parts": [{"text": prompt}]}],
               "generationConfig": {"responseMimeType": "application/json"}},
-        timeout=120,
+        timeout=75,
     )
 
 
-def _pick_available_model():
-    """Ask Google which models this key can use, and pick a normal 'flash' one."""
+def _available_models():
+    """Ask Google which models this key can use; newest 'flash' models first."""
     r = requests.get(f"{GEMINI_BASE}/models", params={"pageSize": 200},
-                     headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=60)
+                     headers=_headers(), timeout=60)
     r.raise_for_status()
     names = []
     for m in r.json().get("models", []):
         name = m["name"].split("/")[-1]
         if ("generateContent" in m.get("supportedGenerationMethods", [])
                 and "flash" in name
-                and not any(x in name for x in ("lite", "image", "tts", "live", "audio", "thinking", "exp"))):
+                and not any(x in name for x in ("lite", "image", "tts", "live", "audio", "exp"))):
             names.append(name)
-    if not names:
-        raise RuntimeError("No usable Gemini flash model found for this API key")
-    return sorted(names)[-1]
+    return sorted(names, reverse=True)
 
 
-def _call_with_retries(model, prompt, tries=4):
-    """Retry on busy/overloaded replies (429, 5xx) with growing waits."""
-    r = None
+def _try_model(model, prompt, tries):
+    """Return a good response, or None if the model is missing, busy or too slow."""
     for attempt in range(tries):
-        r = _gemini_call(model, prompt)
-        if r.status_code not in (429, 500, 502, 503, 504):
-            return r
-        wait = 10 * (attempt + 1)
-        print(f"Gemini busy ({r.status_code}) on {model}, retrying in {wait}s", flush=True)
-        time.sleep(wait)
-    return r
+        try:
+            r = _gemini_call(model, prompt)
+        except requests.exceptions.RequestException as e:  # timeouts, dropped connections
+            print(f"{model}: {type(e).__name__}, attempt {attempt + 1}/{tries}", flush=True)
+            time.sleep(5)
+            continue
+        if r.status_code == 404:
+            print(f"{model}: not found", flush=True)
+            return None
+        if r.status_code in RETRY_CODES:
+            print(f"{model}: busy ({r.status_code}), attempt {attempt + 1}/{tries}", flush=True)
+            time.sleep(10 * (attempt + 1))
+            continue
+        r.raise_for_status()  # real errors (bad key, bad request) should stop here
+        return r
+    return None
 
 
 def _ask_gemini(cfg, prompt):
-    model = cfg["models"].get("gemini_model", "gemini-flash-latest")
-    r = _call_with_retries(model, prompt)
-    if r.status_code in (404, 429, 500, 502, 503, 504):
-        # configured model gone or still overloaded: try a different current flash model
-        alt = _pick_available_model()
-        if alt != model:
-            print(f"Switching Gemini model to {alt}", flush=True)
-            r = _call_with_retries(alt, prompt)
-    r.raise_for_status()
+    configured = cfg["models"].get("gemini_model", "gemini-flash-latest")
+    r = _try_model(configured, prompt, tries=3)
+    if r is None:
+        for alt in _available_models()[:3]:
+            if alt == configured:
+                continue
+            print(f"Trying Gemini model {alt}", flush=True)
+            r = _try_model(alt, prompt, tries=2)
+            if r is not None:
+                break
+    if r is None:
+        raise RuntimeError("Gemini did not answer (busy or too slow). Run the workflow again in a few minutes.")
     return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
 
