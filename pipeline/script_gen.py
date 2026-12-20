@@ -30,15 +30,43 @@ Return ONLY JSON in this shape:
  "lines": [{{"text": "narration line", "keywords": "stock footage search"}}]}}"""
 
 
-def _ask_gemini(cfg, prompt):
-    model = cfg["models"].get("gemini_model", "gemini-2.5-flash")
-    r = requests.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+
+
+def _gemini_call(model, prompt):
+    return requests.post(
+        f"{GEMINI_BASE}/models/{model}:generateContent",
         headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
         json={"contents": [{"parts": [{"text": prompt}]}],
               "generationConfig": {"responseMimeType": "application/json"}},
         timeout=120,
     )
+
+
+def _pick_available_model():
+    """Ask Google which models this key can use, and pick a normal 'flash' one."""
+    r = requests.get(f"{GEMINI_BASE}/models", params={"pageSize": 200},
+                     headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=60)
+    r.raise_for_status()
+    names = []
+    for m in r.json().get("models", []):
+        name = m["name"].split("/")[-1]
+        if ("generateContent" in m.get("supportedGenerationMethods", [])
+                and "flash" in name
+                and not any(x in name for x in ("lite", "image", "tts", "live", "audio", "thinking", "exp"))):
+            names.append(name)
+    if not names:
+        raise RuntimeError("No usable Gemini flash model found for this API key")
+    return sorted(names)[-1]
+
+
+def _ask_gemini(cfg, prompt):
+    model = cfg["models"].get("gemini_model", "gemini-flash-latest")
+    r = _gemini_call(model, prompt)
+    if r.status_code == 404:  # model name retired or renamed: find a current one
+        model = _pick_available_model()
+        print(f"Configured Gemini model not found, using {model}", flush=True)
+        r = _gemini_call(model, prompt)
     r.raise_for_status()
     return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 

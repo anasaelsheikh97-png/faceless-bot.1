@@ -11,7 +11,7 @@ video:
 
 models:
   script_model: "claude-sonnet-5-5"   # used only if GEMINI_API_KEY is not set
-  gemini_model: "gemini-2.5-flash"
+  gemini_model: "gemini-flash-latest"   # auto-falls back to a current flash model if not found
   tts_model: "eleven_multilingual_v2"
   # Pick a voice ID from your ElevenLabs voice library
   elevenlabs_voice_id: "21m00Tcm4TlvDq8ikWAM"
