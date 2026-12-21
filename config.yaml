@@ -11,6 +11,7 @@ video:
 
 models:
   script_model: "claude-sonnet-5-5"   # used only if GEMINI_API_KEY is not set
+  groq_model: "llama-3.3-70b-versatile"   # auto-falls back to another Groq model if retired
   gemini_model: "gemini-flash-latest"   # auto-falls back to a current flash model if not found
   tts_model: "eleven_multilingual_v2"
   # Pick a voice ID from your ElevenLabs voice library

@@ -5,7 +5,7 @@ Makes one YouTube Short per run: Claude writes the script, ElevenLabs reads it, 
 Change the niche in `config.yaml`. Nothing else needs editing.
 
 ## 1. Accounts and keys
-- Gemini API key (aistudio.google.com/apikey, free). Anthropic (console.anthropic.com, paid) also works: set ANTHROPIC_API_KEY instead.
+- Groq API key (console.groq.com, free). Gemini (aistudio.google.com/apikey, free) Anthropic (console.anthropic.com, paid) also works: set ANTHROPIC_API_KEY instead.
 - ElevenLabs API key (elevenlabs.io), pick a voice ID and put it in `config.yaml`
 - Pixabay API key (pixabay.com/api/docs, free, instant). Pexels also works if you already have a key: set PEXELS_API_KEY instead.
 - YouTube: in Google Cloud Console create a project, enable **YouTube Data API v3**, create an **OAuth client ID (Desktop app)**, download it as `client_secret.json`
@@ -25,7 +25,7 @@ python main.py                                # uploads (private by default)
 
 ## 3. Run it daily for free (GitHub Actions)
 1. Push this folder to a **private** GitHub repo.
-2. Repo Settings > Secrets > Actions, add: `GEMINI_API_KEY`, `ELEVENLABS_API_KEY`, `PIXABAY_API_KEY`, `YT_TOKEN_JSON` (paste the full contents of `token.json`).
+2. Repo Settings > Secrets > Actions, add: `GROQ_API_KEY`, `ELEVENLABS_API_KEY`, `PIXABAY_API_KEY`, `YT_TOKEN_JSON` (paste the full contents of `token.json`).
 3. The workflow in `.github/workflows/daily.yml` runs every day at 15:00 UTC. Test it from the Actions tab with "Run workflow".
 
 ## Things that will trip you up

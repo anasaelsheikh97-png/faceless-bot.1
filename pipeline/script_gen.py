@@ -1,6 +1,7 @@
 """Step 1: ask an LLM for a short video script as structured JSON.
 
-Uses Gemini if GEMINI_API_KEY is set (free tier), otherwise Anthropic.
+Tries Groq (GROQ_API_KEY), then Gemini (GEMINI_API_KEY), then Anthropic (ANTHROPIC_API_KEY),
+whichever keys are set, and moves to the next one if a provider fails.
 """
 import json
 import os
@@ -101,6 +102,69 @@ def _ask_gemini(cfg, prompt):
     return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
 
+GROQ_BASE = "https://api.groq.com/openai/v1"
+
+
+def _groq_headers():
+    return {"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]}
+
+
+def _groq_call(model, prompt):
+    return requests.post(
+        f"{GROQ_BASE}/chat/completions", headers=_groq_headers(),
+        json={"model": model, "temperature": 0.9,
+              "response_format": {"type": "json_object"},
+              "messages": [{"role": "user", "content": prompt}]},
+        timeout=60,
+    )
+
+
+def _groq_models():
+    r = requests.get(f"{GROQ_BASE}/models", headers=_groq_headers(), timeout=30)
+    r.raise_for_status()
+    ids = [m["id"] for m in r.json().get("data", [])]
+    good = [i for i in ids if ("llama" in i or "gpt-oss" in i or "qwen" in i)
+            and not any(x in i for x in ("guard", "whisper", "tts", "playai", "distil", "vision", "prompt"))]
+    return sorted(good, key=lambda i: ("versatile" not in i, i))
+
+
+def _try_groq(model, prompt, tries):
+    for attempt in range(tries):
+        try:
+            r = _groq_call(model, prompt)
+        except requests.exceptions.RequestException as e:
+            print(f"groq {model}: {type(e).__name__}, attempt {attempt + 1}/{tries}", flush=True)
+            time.sleep(3)
+            continue
+        if r.status_code in (404, 400) and ("model" in r.text.lower()):
+            print(f"groq {model}: unavailable ({r.status_code})", flush=True)
+            return None
+        if r.status_code in RETRY_CODES:
+            print(f"groq {model}: busy ({r.status_code}), attempt {attempt + 1}/{tries}", flush=True)
+            time.sleep(5 * (attempt + 1))
+            continue
+        if r.status_code >= 400:
+            raise RuntimeError(f"Groq error {r.status_code}: {r.text[:300]}")
+        return r
+    return None
+
+
+def _ask_groq(cfg, prompt):
+    configured = cfg["models"].get("groq_model", "llama-3.3-70b-versatile")
+    r = _try_groq(configured, prompt, tries=3)
+    if r is None:
+        for alt in _groq_models()[:3]:
+            if alt == configured:
+                continue
+            print(f"Trying Groq model {alt}", flush=True)
+            r = _try_groq(alt, prompt, tries=2)
+            if r is not None:
+                break
+    if r is None:
+        raise RuntimeError("Groq did not answer (busy or model unavailable)")
+    return r.json()["choices"][0]["message"]["content"]
+
+
 def _ask_anthropic(cfg, prompt):
     import anthropic
     msg = anthropic.Anthropic().messages.create(
@@ -117,8 +181,26 @@ def generate_script(cfg, history):
         seconds=cfg["video"]["target_seconds"], words=words,
         history="\n".join(f"- {h}" for h in history[-60:]) or "(none yet)",
     )
-    ask = _ask_gemini if os.environ.get("GEMINI_API_KEY") else _ask_anthropic
-    text = ask(cfg, prompt)
+    providers = []
+    if os.environ.get("GROQ_API_KEY"):
+        providers.append(("Groq", _ask_groq))
+    if os.environ.get("GEMINI_API_KEY"):
+        providers.append(("Gemini", _ask_gemini))
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        providers.append(("Anthropic", _ask_anthropic))
+    if not providers:
+        raise RuntimeError("No AI key set. Add GROQ_API_KEY (or GEMINI_API_KEY / ANTHROPIC_API_KEY).")
+    text, errors = None, []
+    for name, ask in providers:
+        try:
+            text = ask(cfg, prompt)
+            print(f"Script written by {name}", flush=True)
+            break
+        except Exception as e:  # move on to the next provider
+            errors.append(f"{name}: {e}")
+            print(f"{name} failed: {e}", flush=True)
+    if text is None:
+        raise RuntimeError("All AI providers failed: " + " | ".join(errors))
     match = re.search(r"\{.*\}", text, re.S)
     if not match:
         raise RuntimeError(f"No JSON in model reply: {text[:200]}")
