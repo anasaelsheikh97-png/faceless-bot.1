@@ -29,7 +29,29 @@ def _post(voice, text, cfg):
     )
 
 
+def _edge(text, out_path, cfg):
+    import asyncio
+    import edge_tts
+    v = cfg["models"].get("edge_voice", "en-US-AndrewNeural")
+
+    async def run():
+        await edge_tts.Communicate(text, v).save(str(out_path))
+    asyncio.run(run())
+    return out_path
+
+
 def synthesize(text, out_path, cfg):
+    if _voice_cache.get("edge"):
+        return _edge(text, out_path, cfg)
+    try:
+        return _eleven(text, out_path, cfg)
+    except Exception as e:
+        print(f"ElevenLabs unavailable ({str(e)[:120]}); using free Edge voice")
+        _voice_cache["edge"] = True
+        return _edge(text, out_path, cfg)
+
+
+def _eleven(text, out_path, cfg):
     voice = _voice_cache.get("v") or cfg["models"]["elevenlabs_voice_id"]
     r = _post(voice, text, cfg)
     if r.status_code in (402, 404) and "v" not in _voice_cache:
