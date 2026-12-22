@@ -17,6 +17,8 @@ models:
   # Pick a voice ID from your ElevenLabs voice library
   elevenlabs_voice_id: "21m00Tcm4TlvDq8ikWAM"
   edge_voice: "en-US-AndrewNeural"  # free fallback voice
+  gemini_tts_model: "gemini-2.5-flash-preview-tts"
+  gemini_voice: "Kore"
 
 youtube:
   privacy_status: "private"   # keep "private" until you have reviewed a few videos, then use "public"
