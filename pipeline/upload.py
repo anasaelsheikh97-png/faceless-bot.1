@@ -13,8 +13,17 @@ def _credentials():
     if os.path.exists("token.json"):
         creds = Credentials.from_authorized_user_file("token.json")
     elif os.environ.get("YT_TOKEN_JSON"):
-        creds = Credentials.from_authorized_user_info(
-            json.loads(os.environ["YT_TOKEN_JSON"]))
+        info = json.loads(os.environ["YT_TOKEN_JSON"])
+        env_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+        env_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+        tok_id = str(info.get("client_id", "")).strip()
+        print("Token JSON keys:", sorted(info.keys()))
+        print("Token client_id:", tok_id[:20] + "...", "| matches GOOGLE_CLIENT_ID secret:",
+              tok_id == env_id if env_id else "secret not set")
+        if env_id and env_secret and tok_id != env_id:
+            print("Using GOOGLE_CLIENT_ID/SECRET from repo secrets instead of the token's client.")
+            info["client_id"], info["client_secret"] = env_id, env_secret
+        creds = Credentials.from_authorized_user_info(info)
     else:
         raise RuntimeError("No YouTube credentials. Run: python auth_youtube.py")
     if not creds.valid:
