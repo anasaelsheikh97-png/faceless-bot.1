@@ -1,10 +1,14 @@
-# Change the niche here. Nothing else in the code needs editing.
-niche: "surprising daily facts about science, history and the human body"
-tone: "curious, fast-paced, friendly"
+# style: "story" = funny cartoon-style mini-stories (hook + twist, fast cuts)
+#        "facts" = surprising facts, also with fast cuts and a twist
+style: "story"
+# Change the niche / story premise here. Nothing else in the code needs editing.
+niche: "weird town laws, school and office mishaps, absurd rules, silly misunderstandings (for facts style: surprising facts about science, history and the human body)"
+tone: "funny, expressive, fast-paced, dramatic twist"
 language: "English"
 
 video:
-  target_seconds: 35        # Shorts must be under 60s
+  lines: 12                 # more lines = faster cuts (about 2-3 seconds each)
+  target_seconds: 30        # Shorts must be under 60s
   width: 1080
   height: 1920
   clips_per_video: 6
@@ -23,7 +27,7 @@ models:
 youtube:
   privacy_status: "private"   # keep "private" until you have reviewed a few videos, then use "public"
   category_id: "27"           # 27 = Education
-  tags: ["facts", "shorts", "didyouknow"]
+  tags: ["shorts", "story", "funny", "animation", "storytime"]
 
 # Topics already used are stored here so videos don't repeat
 history_file: "history.json"

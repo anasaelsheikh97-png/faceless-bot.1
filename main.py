@@ -34,7 +34,8 @@ def main():
     used, segments = set(), []
     for i, line in enumerate(script["lines"]):
         audio = synthesize(line["text"], work / f"voice_{i}.mp3", cfg)
-        clip = fetch_clip(line["keywords"], work / f"clip_{i}.mp4", used)
+        clip = fetch_clip(line["keywords"], work / f"clip_{i}.mp4", used,
+                          animation=cfg.get("style") == "story")
         segments.append(build_segment(clip, audio, line["text"], work, i, cfg))
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M")

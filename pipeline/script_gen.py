@@ -32,6 +32,36 @@ Return ONLY JSON in this shape:
  "lines": [{{"text": "narration line", "keywords": "stock footage search"}}]}}"""
 
 
+STORY_PROMPT = """You write viral, funny mini-story scripts for faceless YouTube Shorts
+(animated-cartoon story style, like "In This Town, It's Illegal to Finish a Sentence").
+Story theme / premise ideas: {niche}
+Tone: {tone}
+Language: {language}
+Target spoken length: about {seconds} seconds (roughly {words} words total).
+
+Stories already used (do NOT repeat or closely resemble):
+{history}
+
+Rules:
+- Invent ONE original, funny, self-contained story with a clear setup, escalation and a twist ending.
+- Line 1 is a punchy hook (a weird rule, a shocking situation) that makes people stay.
+- Write {lines} very short lines, MAX 9 words each, one beat per line. Each line is one quick shot.
+- Plain spoken words, no emojis, no stage directions. Make the narrator expressive.
+- For each line give 2-3 English stock-footage keywords that show the scene
+  (prefer cartoon / animation / character / reaction visuals).
+- Last line: a short twist or punchline, then invite a comment in the same line if it fits.
+
+Return ONLY JSON in this shape:
+{{"topic": "short story label",
+ "title": "YouTube title under 80 chars that teases the joke",
+ "description": "2 sentence description with 3 hashtags",
+ "lines": [{{"text": "narration line", "keywords": "stock footage search"}}]}}"""
+
+FAST_FACTS_PROMPT = PROMPT.replace(
+    "- Split the narration into 5-8 short lines, one idea per line.",
+    "- Split the narration into {lines} very short lines, MAX 9 words each, one idea per line (fast cuts).",
+).replace("- Last line should invite", "- Add a surprising twist near the end.\n- Last line should invite")
+
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 RETRY_CODES = (429, 500, 502, 503, 504)
 
@@ -176,9 +206,12 @@ def _ask_anthropic(cfg, prompt):
 
 def generate_script(cfg, history):
     words = int(cfg["video"]["target_seconds"] * 2.5)
-    prompt = PROMPT.format(
+    style = cfg.get("style", "facts")
+    template = {"story": STORY_PROMPT, "facts": FAST_FACTS_PROMPT}.get(style, FAST_FACTS_PROMPT)
+    prompt = template.format(
         niche=cfg["niche"], tone=cfg["tone"], language=cfg["language"],
         seconds=cfg["video"]["target_seconds"], words=words,
+        lines=cfg["video"].get("lines", 12),
         history="\n".join(f"- {h}" for h in history[-60:]) or "(none yet)",
     )
     providers = []

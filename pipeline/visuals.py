@@ -8,11 +8,14 @@ import random
 import requests
 
 
-def _pixabay(keywords, used_ids):
+def _pixabay(keywords, used_ids, animation=False):
+    params = {"key": os.environ["PIXABAY_API_KEY"], "q": keywords,
+              "per_page": 20, "safesearch": "true"}
+    if animation:
+        params["video_type"] = "animation"
     r = requests.get(
         "https://pixabay.com/api/videos/",
-        params={"key": os.environ["PIXABAY_API_KEY"], "q": keywords,
-                "per_page": 20, "safesearch": "true"},
+        params=params,
         timeout=60,
     )
     r.raise_for_status()
@@ -46,9 +49,14 @@ def _pexels(keywords, used_ids):
     return video["id"], chosen["link"]
 
 
-def fetch_clip(keywords, out_path, used_ids):
-    search = _pixabay if os.environ.get("PIXABAY_API_KEY") else _pexels
-    vid, url = search(keywords, used_ids)
+def fetch_clip(keywords, out_path, used_ids, animation=False):
+    use_pixabay = bool(os.environ.get("PIXABAY_API_KEY"))
+    vid, url = (_pixabay(keywords, used_ids, animation) if use_pixabay
+                else _pexels(keywords, used_ids))
+    if not url and use_pixabay and animation:   # no cartoon match: try any clip
+        vid, url = _pixabay(keywords, used_ids, False)
+    if not url and use_pixabay and animation:
+        vid, url = _pixabay("cartoon animation", used_ids, True)
     if not url:
         if keywords != "abstract background":  # fall back so the video still builds
             return fetch_clip("abstract background", out_path, used_ids)
