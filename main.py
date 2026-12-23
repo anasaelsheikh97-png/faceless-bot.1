@@ -9,7 +9,7 @@ import yaml
 from dotenv import load_dotenv
 
 from pipeline.script_gen import generate_script
-from pipeline.tts import synthesize
+from pipeline.tts import synthesize, synthesize_all
 from pipeline.visuals import fetch_clip
 from pipeline.assemble import audio_duration, build_segment, join_segments
 from pipeline.upload import upload
@@ -68,12 +68,12 @@ def make_3d_segments(script, cfg, work):
     """Voices first (to know each line's length), then 3D render, then captions."""
     from pipeline.render3d import render_story   # needs the bpy package
     voices = _voices(script)
-    audios, durs = [], []
+    specs = []
     for i, line in enumerate(script["lines"]):
         voice, pitch = voices.get(str(line.get("speaker", "Pete")).strip().lower(), voices["pete"])
-        a = synthesize(line["text"], work / f"voice_{i}.mp3", cfg, voice=voice, pitch=pitch)
-        audios.append(a)
-        durs.append(audio_duration(a) + 0.25)
+        specs.append((line["text"], work / f"voice_{i}.mp3", voice, pitch))
+    audios = synthesize_all(specs, cfg)
+    durs = [audio_duration(a) + 0.25 for a in audios]
     clips = render_story(script, durs, work, cfg)
     return [build_segment(c, a, line["text"], work, i, cfg, plain=True, cap_y="h*0.14")
             for i, (c, a, line) in enumerate(zip(clips, audios, script["lines"]))]
@@ -107,10 +107,13 @@ def main():
         used, segments = set(), []
         cast = _build_cast(script, work, cfg.get("character_style", "blocky")) if story else {}
         last_other = None
+        whos = [_speaker(l, cast) if story else None for l in script["lines"]]
+        audios2d = synthesize_all(
+            [(l["text"], work / f"voice_{i}.mp3", w["voice"] if w else None, w["pitch"] if w else 1.0)
+             for i, (l, w) in enumerate(zip(script["lines"], whos))], cfg)
         for i, line in enumerate(script["lines"]):
-            who = _speaker(line, cast) if story else None
-            voice, pitch = (who["voice"], who["pitch"]) if who else (None, 1.0)
-            audio = synthesize(line["text"], work / f"voice_{i}.mp3", cfg, voice=voice, pitch=pitch)
+            who = whos[i]
+            audio = audios2d[i]
             clip = fetch_clip(line["keywords"], work / f"clip_{i}.mp4", used,
                               animation=cfg.get("style") == "story")
             actor, listener = None, None

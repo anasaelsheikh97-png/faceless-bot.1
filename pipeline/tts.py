@@ -149,3 +149,42 @@ def synthesize(text, out_path, cfg, voice=None, pitch=1.0):
             if name == "elevenlabs" or _fails[name] >= 3:   # ElevenLabs refusal is permanent on free plans
                 _dead.add(name)
     raise RuntimeError("All voice providers failed: " + ", ".join(errors))
+
+
+def synthesize_all(specs, cfg):
+    """specs: list of (text, out_path, voice, pitch). Uses ONE provider for the whole video so a
+    character never changes voice halfway: if a provider fails on any line, ALL lines are redone
+    with the next provider. Returns the list of output paths."""
+    order = cfg.get("voice_order") or ["kokoro", "elevenlabs", "gemini", "gtts", "edge"]
+    providers = {"kokoro": (None, _kokoro), "elevenlabs": ("ELEVENLABS_API_KEY", _eleven),
+                 "gemini": ("GEMINI_API_KEY", _gemini), "gtts": (None, _gtts), "edge": (None, _edge)}
+    errors = []
+    for name in order:
+        if name not in providers:
+            continue
+        env, fn = providers[name]
+        if env and not os.environ.get(env):
+            continue
+        try:
+            outs = []
+            for text, out, voice, pitch in specs:
+                for attempt in range(2):          # one retry per line, same provider
+                    try:
+                        fn(text, out, cfg, voice)
+                        if not (os.path.exists(out) and os.path.getsize(out) > 1000):
+                            raise RuntimeError("empty audio")
+                        break
+                    except Exception:
+                        if attempt == 1:
+                            raise
+                        time.sleep(2)
+                if name not in ("gemini", "kokoro"):
+                    _pitch(out, pitch)
+                outs.append(out)
+            print(f"Voices: all {len(outs)} lines made with {name}", flush=True)
+            return outs
+        except Exception as e:
+            print(f"Voice provider {name} failed ({str(e)[:160]}); redoing every line with the next one",
+                  flush=True)
+            errors.append(name)
+    raise RuntimeError("All voice providers failed: " + ", ".join(errors))
