@@ -8,6 +8,7 @@ import time
 import requests
 
 _dead = set()
+_fails = {}   # consecutive failures per provider; a provider is dropped only after 3 in a row
 
 
 def _eleven(text, out_path, cfg, voice=None):
@@ -36,8 +37,13 @@ def _gemini(text, out_path, cfg, voice=None):
     }
     last = None
     for attempt in range(4):
-        r = requests.post(url, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-                          json=body, timeout=90)
+        try:
+            r = requests.post(url, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+                              json=body, timeout=120)
+        except requests.RequestException as e:      # timeouts etc: retry
+            last = type(e).__name__
+            time.sleep(3)
+            continue
         if r.status_code == 200:
             try:
                 parts = r.json()["candidates"][0]["content"]["parts"]
@@ -105,6 +111,7 @@ def synthesize(text, out_path, cfg, voice=None, pitch=1.0):
         try:
             fn(text, out_path, cfg, voice)
             if os.path.exists(out_path) and os.path.getsize(out_path) > 1000:
+                _fails[name] = 0
                 if name != "gemini":      # Gemini already has distinct voices
                     _pitch(out_path, pitch)
                 return out_path
@@ -112,5 +119,7 @@ def synthesize(text, out_path, cfg, voice=None, pitch=1.0):
         except Exception as e:
             print(f"Voice provider {name} failed: {str(e)[:200]}")
             errors.append(name)
-            _dead.add(name)
+            _fails[name] = _fails.get(name, 0) + 1
+            if name == "elevenlabs" or _fails[name] >= 3:   # ElevenLabs refusal is permanent on free plans
+                _dead.add(name)
     raise RuntimeError("All voice providers failed: " + ", ".join(errors))
