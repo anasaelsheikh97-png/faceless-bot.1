@@ -79,15 +79,15 @@ def _caption_filters(text, speech_dur, workdir, idx, w, h, y="h*0.60"):
     return ",".join(filters)
 
 
-def build_segment(clip, audio, text, workdir, idx, cfg, sprites=None):
-    """sprites: (mouth_closed_png, mouth_open_png) of the speaking character, or None."""
+def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=None):
+    """actor: {"sprites": make_sprites() dict, "slot": "left"|"right"|"center"} for the speaker.
+    listener: sprites dict of the character standing silently on the other side, or None."""
     w, h = cfg["video"]["width"], cfg["video"]["height"]
     speech = audio_duration(audio)
     dur = speech + 0.25  # tiny pause between lines
     pw, ph = int(w * 1.16) // 2 * 2, int(h * 1.16) // 2 * 2
-    # slow pan, alternating direction per segment
     px = f"(iw-ow)*t/{dur:.2f}" if idx % 2 == 0 else f"(iw-ow)*(1-t/{dur:.2f})"
-    cap_y = "h*0.40" if sprites else "h*0.60"
+    cap_y = "h*0.40" if actor else "h*0.60"
     base = (f"[0:v]scale={pw}:{ph}:force_original_aspect_ratio=increase,"
             f"crop={w}:{h}:x='{px}':y='(ih-oh)/2',"
             f"setsar=1,fps=30,"
@@ -96,18 +96,60 @@ def build_segment(clip, audio, text, workdir, idx, cfg, sprites=None):
             + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
     out = workdir / f"seg_{idx}.mp4"
     cmd = ["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip), "-i", str(audio)]
-    if sprites:
-        closed, opened = sprites
-        size = int(w * 0.80)
-        talk = f"lt(mod(t,0.34),0.17)*lt(t,{speech:.2f})"
-        bob = "H-h+10+9*sin(9*t)"
-        fc = (base + "[bg];"
-              f"[2:v]scale={size}:-1,format=rgba[a];[3:v]scale={size}:-1,format=rgba[b];"
-              f"[bg][a]overlay=x=(W-w)/2:y='{bob}':enable='1-({talk})'[v1];"
-              f"[v1][b]overlay=x=(W-w)/2:y='{bob}':enable='{talk}'[v]")
-        cmd += ["-loop", "1", "-i", str(closed), "-loop", "1", "-i", str(opened)]
-    else:
+    if not actor:
         fc = base + "[v]"
+    else:
+        sp, slot = actor["sprites"], actor["slot"]
+        size = int(w * (0.80 if slot == "center" else 0.62)) // 2 * 2
+        sc = size / 800.0
+        cx = {"left": 0.30, "right": 0.70, "center": 0.5}[slot] * w
+        speaking = f"lt(t,{speech:.2f})"
+        excited = text.strip().endswith(("!", "?"))
+        ease = "pow(1-min(t/0.28,1),2)"
+        dx = {"left": f"(-{0.55 * w:.0f}*{ease})", "right": f"({0.55 * w:.0f}*{ease})",
+              "center": "0"}[slot]
+        dy = f"({0.35 * h:.0f}*{ease})" if slot == "center" else "0"
+        bob = f"(8*sin(9*t)*{speaking}+3*sin(3*t)*(1-{speaking}))"
+        hop = f"(-45*abs(sin(7*t))*{speaking})" if excited else "0"
+        x0 = f"({cx - size / 2:.1f}+{dx})"
+        y0 = f"({h - size + 12}+{dy}+{bob}+{hop})"
+        talk = f"lt(mod(t,0.34),0.17)*{speaking}"
+        rot = "rotate=a='0.05*sin(5*t)':c=black@0:ow=iw:oh=ih"
+        parts = [base + "[bg]"]
+        inputs, n = [], 2
+        last = "bg"
+        if listener:
+            lsize = int(w * 0.46) // 2 * 2
+            lcx = {"left": 0.70, "right": 0.30}.get(slot, 0.78) * w
+            inputs += ["-loop", "1", "-i", str(listener["full"])]
+            parts.append(f"[{n}:v]scale={lsize}:-1,format=rgba,"
+                         f"colorchannelmixer=rr=0.55:gg=0.55:bb=0.55[ls]")
+            parts.append(f"[{last}][ls]overlay=x={lcx - lsize / 2:.0f}:"
+                         f"y='{h - lsize + 70}+4*sin(3*t)'[l1]")
+            last, n = "l1", n + 1
+        inputs += ["-loop", "1", "-i", str(sp["closed"]), "-loop", "1", "-i", str(sp["open"])]
+        parts.append(f"[{n}:v]scale={size}:-1,format=rgba,{rot}[bc]")
+        parts.append(f"[{n + 1}:v]scale={size}:-1,format=rgba,{rot}[bo]")
+        parts.append(f"[{last}][bc]overlay=x='{x0}':y='{y0}':enable='1-({talk})'[o1]")
+        parts.append(f"[o1][bo]overlay=x='{x0}':y='{y0}':enable='{talk}'[o2]")
+        last, n = "o2", n + 2
+        if sp.get("arm"):
+            asz = int(800 * sc) // 2 * 2
+            inputs += ["-loop", "1", "-i", str(sp["arm"])]
+            ang_l = f"0.18+0.30*sin(8*t)*{speaking}"
+            ang_r = (f"(-2.4+0.35*sin(14*t))*{speaking}-0.18*(1-{speaking})" if excited
+                     else f"-0.18-0.30*sin(8*t+1.6)*{speaking}")
+            parts.append(f"[{n}:v]scale={asz}:-1,format=rgba,split=2[a0][a1]")
+            parts.append(f"[a0]rotate=a='{ang_l}':c=black@0:ow=iw:oh=ih[al]")
+            parts.append(f"[a1]rotate=a='{ang_r}':c=black@0:ow=iw:oh=ih[ar]")
+            parts.append(f"[{last}][al]overlay=x='{x0}+{152 * sc - asz / 2:.1f}':"
+                         f"y='{y0}+{490 * sc - asz / 2:.1f}'[o3]")
+            parts.append(f"[o3][ar]overlay=x='{x0}+{647 * sc - asz / 2:.1f}':"
+                         f"y='{y0}+{490 * sc - asz / 2:.1f}'[v]")
+        else:
+            parts.append(f"[{last}]null[v]")
+        fc = ";".join(parts)
+        cmd += inputs
     cmd += ["-t", f"{dur:.2f}", "-filter_complex", fc, "-map", "[v]", "-map", "1:a",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-ar", "44100", "-ac", "2", "-af", "apad", str(out)]

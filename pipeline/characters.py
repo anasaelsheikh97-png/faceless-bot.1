@@ -125,15 +125,16 @@ def _block(d, box, color, r=0, bevel=True):
                             fill=_shade(color, 0.82))
 
 
-def _sprite_blocky(look, name, mouth_open):
+def _sprite_blocky(look, name, mouth_open, arms=True):
     S = 800 * K
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     skin, hair, shirt = SKIN[look["skin"]], HAIR[look["hair"]], SHIRT[look["shirt"]]
     style, acc = look["hair_style"], look["accessory"]
-    # arms + torso
-    _block(d, (90, 480, 215, 800), skin, 22)
-    _block(d, (585, 480, 710, 800), skin, 22)
+    # arms + torso (arms are separate animated layers when arms=False)
+    if arms:
+        _block(d, (90, 480, 215, 800), skin, 22)
+        _block(d, (585, 480, 710, 800), skin, 22)
     _block(d, (190, 450, 610, 800), shirt, 24)
     _block(d, (350, 450, 450, 520), _shade(skin, 0.92), 10, bevel=False)   # neck
     # back hair for long style
@@ -184,12 +185,28 @@ def _sprite_blocky(look, name, mouth_open):
     return im.resize((800, 800), Image.LANCZOS)
 
 
+def _arm_sprite(look):
+    """One arm, drawn so the shoulder joint sits at the canvas centre (for rotating)."""
+    S = 800 * K
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    _block(ImageDraw.Draw(im), (338, 390, 463, 710), SKIN[look["skin"]], 22)
+    return im.resize((800, 800), Image.LANCZOS)
+
+
 def make_sprites(name, look, outdir, style="blocky"):
     """Returns (closed_png, open_png) paths."""
+    """Returns dict of PNG paths: closed/open (body only), full (with arms, idle), arm (or None)."""
     outdir = Path(outdir)
     safe = "".join(c for c in name if c.isalnum()) or "char"
-    closed, opened = outdir / f"{safe}_closed.png", outdir / f"{safe}_open.png"
-    draw = _sprite_blocky if style == "blocky" else _sprite
-    draw(look, name, False).save(closed)
-    draw(look, name, True).save(opened)
-    return closed, opened
+    paths = {k: outdir / f"{safe}_{k}.png" for k in ("closed", "open", "full", "arm")}
+    if style == "blocky":
+        _sprite_blocky(look, name, False, arms=False).save(paths["closed"])
+        _sprite_blocky(look, name, True, arms=False).save(paths["open"])
+        _sprite_blocky(look, name, False, arms=True).save(paths["full"])
+        _arm_sprite(look).save(paths["arm"])
+    else:
+        _sprite(look, name, False).save(paths["closed"])
+        _sprite(look, name, True).save(paths["open"])
+        _sprite(look, name, False).save(paths["full"])
+        paths["arm"] = None
+    return paths

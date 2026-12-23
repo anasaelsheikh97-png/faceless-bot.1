@@ -27,7 +27,7 @@ def _build_cast(script, work, style="blocky"):
     chars = [c for c in chars if c["name"].strip().lower() != "pete"][:4]
     cast, m, f = {}, 0, 0
     pete_sprites = make_sprites("Pete", normalize(PETE_LOOK, 0), work, style)
-    cast["pete"] = {"sprites": pete_sprites, "voice": "Puck", "pitch": 1.0}
+    cast["pete"] = {"sprites": pete_sprites, "voice": "Puck", "pitch": 1.0, "slot": "center", "key": "pete"}
     for i, c in enumerate(chars, start=1):
         female = str(c.get("gender", "m")).lower().startswith("f")
         if female:
@@ -36,9 +36,11 @@ def _build_cast(script, work, style="blocky"):
         else:
             voice, pitch = MALE_VOICES[m % len(MALE_VOICES)], 0.86 + 0.05 * (m % 3)
             m += 1
-        cast[c["name"].strip().lower()] = {
+        key = c["name"].strip().lower()
+        cast[key] = {
             "sprites": make_sprites(c["name"], normalize(c, i), work, style),
-            "voice": voice, "pitch": pitch}
+            "voice": voice, "pitch": pitch, "key": key,
+            "slot": "left" if i % 2 == 1 else "right"}
     return cast
 
 
@@ -66,14 +68,22 @@ def main():
     used, segments = set(), []
     story = cfg.get("style") == "story" and cfg.get("characters", True)
     cast = _build_cast(script, work, cfg.get("character_style", "blocky")) if story else {}
+    last_other = None
     for i, line in enumerate(script["lines"]):
         who = _speaker(line, cast) if story else None
         voice, pitch = (who["voice"], who["pitch"]) if who else (None, 1.0)
         audio = synthesize(line["text"], work / f"voice_{i}.mp3", cfg, voice=voice, pitch=pitch)
         clip = fetch_clip(line["keywords"], work / f"clip_{i}.mp4", used,
                           animation=cfg.get("style") == "story")
+        actor, listener = None, None
+        if who:
+            actor = {"sprites": who["sprites"], "slot": who["slot"]}
+            if who["key"] != "pete" and last_other and last_other["key"] != who["key"]:
+                listener = last_other["sprites"]
+            if who["key"] != "pete":
+                last_other = who
         segments.append(build_segment(clip, audio, line["text"], work, i, cfg,
-                                      sprites=who["sprites"] if who else None))
+                                      actor=actor, listener=listener))
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     final = join_segments(segments, out_dir / f"short-{stamp}.mp4", work)
