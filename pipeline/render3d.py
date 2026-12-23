@@ -1,0 +1,329 @@
+"""3D toy-brick style renderer (Blender via the `bpy` module, CPU, no GPU needed).
+
+Builds a few simple scenes (classroom, courtroom, street, office, home) and blocky 3D characters
+that walk in, talk (mouth flaps), swing their arms and jump when excited. One short clip is
+rendered per script line, then main.py adds the voice and captions with ffmpeg.
+"""
+import math
+import subprocess
+import time
+from pathlib import Path
+
+import bpy
+
+from pipeline.characters import HAIR, SHIRT, SKIN, normalize
+
+SCENES = ["classroom", "courtroom", "street", "office", "home"]
+INK = (0.015, 0.015, 0.02)
+_mats = {}
+
+
+def _srgb(c):
+    return tuple((v / 255.0) ** 2.2 for v in c)
+
+
+def _mat(color):
+    key = tuple(round(v, 4) for v in color)
+    if key not in _mats:
+        m = bpy.data.materials.new("m")
+        m.use_nodes = True
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (*color, 1)
+        b.inputs["Roughness"].default_value = 0.6
+        _mats[key] = m
+    return _mats[key]
+
+
+def _box(size, loc, color, bevel=0.04, parent=None, bucket=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    if bevel:
+        bv = o.modifiers.new("b", "BEVEL")
+        bv.width = bevel
+        bv.segments = 2
+    o.data.materials.append(_mat(color))
+    if parent is not None:
+        o.parent = parent
+    if bucket is not None:
+        bucket.append(o)
+    return o
+
+
+def _empty(loc, parent=None):
+    e = bpy.data.objects.new("e", None)
+    bpy.context.collection.objects.link(e)
+    e.location = loc
+    if parent is not None:
+        e.parent = parent
+    return e
+
+
+# ---------------------------------------------------------------- scenes
+def _room(b, floor, wall, wall2=None):
+    _box((44, 44, 0.2), (0, 3, -0.1), _srgb(floor), 0, bucket=b)
+    for o in (_box((44, 0.3, 30), (0, 8, 14), _srgb(wall), 0, bucket=b),
+              _box((0.3, 44, 30), (-12, 3, 14), _srgb(wall2 or wall), 0, bucket=b),
+              _box((0.3, 44, 30), (12, 3, 14), _srgb(wall2 or wall), 0, bucket=b)):
+        o.visible_shadow = False   # big walls must not cast huge shadows over the scene
+
+
+def build_scene(name):
+    b = []
+    if name == "classroom":
+        _room(b, (190, 150, 100), (240, 220, 170), (225, 200, 150))
+        _box((6, 0.1, 2.6), (0, 7.8, 3.8), _srgb((30, 90, 60)), 0.04, bucket=b)       # blackboard
+        _box((6.4, 0.12, 0.15), (0, 7.75, 2.45), _srgb((120, 80, 40)), 0.02, bucket=b)
+        for x in (-6, 6):
+            _box((2.2, 0.1, 2.6), (x, 7.8, 4.0), _srgb((150, 210, 255)), 0.02, bucket=b)  # windows
+        for i, x in enumerate((-5.5, -2.0, 2.0, 5.5)):
+            _box((1.8, 1.0, 0.15), (x, 4.2, 1.45), _srgb((200, 150, 90)), 0.03, bucket=b)
+            _box((0.15, 0.15, 1.4), (x - 0.7, 4.2, 0.7), _srgb((90, 90, 100)), 0.0, bucket=b)
+            _box((0.15, 0.15, 1.4), (x + 0.7, 4.2, 0.7), _srgb((90, 90, 100)), 0.0, bucket=b)
+        _box((2.6, 1.2, 1.0), (7.0, 6.0, 0.5), _srgb((140, 90, 50)), 0.03, bucket=b)   # teacher desk
+    elif name == "courtroom":
+        _room(b, (160, 115, 75), (215, 170, 120), (200, 155, 110))
+        _box((7, 1.6, 1.8), (0, 6.0, 0.9), _srgb((110, 65, 35)), 0.04, bucket=b)       # judge bench
+        _box((7.4, 1.8, 0.2), (0, 6.0, 1.85), _srgb((90, 50, 28)), 0.03, bucket=b)
+        _box((0.6, 0.6, 1.2), (0, 6.0, 2.5), _srgb((60, 40, 30)), 0.05, bucket=b)      # gavel block
+        _box((2.0, 0.1, 3.0), (-5.5, 7.8, 4.2), _srgb((30, 60, 140)), 0.02, bucket=b)  # banner
+        _box((2.0, 0.1, 3.0), (5.5, 7.8, 4.2), _srgb((150, 30, 40)), 0.02, bucket=b)
+        for x in (-5.5, 5.5):
+            _box((3.0, 0.8, 0.9), (x, 3.5, 0.45), _srgb((100, 60, 35)), 0.03, bucket=b)
+    elif name == "street":
+        _box((60, 60, 0.2), (0, 6, -0.1), _srgb((95, 170, 80)), 0, bucket=b)           # grass
+        _box((60, 4.0, 0.22), (0, 1.0, -0.1), _srgb((80, 80, 90)), 0, bucket=b)       # road
+        _box((60, 1.6, 0.25), (0, 4.0, -0.08), _srgb((190, 190, 195)), 0, bucket=b)   # sidewalk
+        cols = [(230, 120, 90), (240, 200, 90), (110, 160, 230), (200, 110, 190), (120, 200, 150)]
+        for i, x in enumerate((-8, -3.5, 1, 5.5, 10)):
+            hgt = 5 + (i % 3) * 1.6
+            c = cols[i % len(cols)]
+            _box((3.8, 3.0, hgt), (x, 9.0, hgt / 2), _srgb(c), 0.05, bucket=b)
+            _box((3.8, 0.1, 0.9), (x, 7.45, hgt * 0.55), _srgb((170, 220, 255)), 0.02, bucket=b)
+            _box((1.0, 0.1, 1.8), (x, 7.45, 0.9), _srgb((90, 60, 40)), 0.02, bucket=b)
+        for x in (-6, 7):
+            _box((0.5, 0.5, 2.2), (x, 5.5, 1.1), _srgb((110, 75, 40)), 0.03, bucket=b)   # tree
+            _box((2.2, 2.2, 1.8), (x, 5.5, 3.1), _srgb((60, 150, 60)), 0.2, bucket=b)
+    elif name == "office":
+        _room(b, (150, 150, 160), (225, 230, 240), (210, 215, 230))
+        _box((3.4, 1.4, 0.18), (0, 6.2, 1.5), _srgb((190, 150, 100)), 0.03, bucket=b)   # desk
+        for x in (-1.5, 1.5):
+            _box((0.18, 1.2, 1.4), (x, 6.2, 0.7), _srgb((120, 120, 130)), 0.0, bucket=b)
+        _box((1.2, 0.12, 0.8), (0, 6.5, 2.2), _srgb((30, 30, 40)), 0.03, bucket=b)      # monitor
+        _box((0.12, 0.12, 0.4), (0, 6.5, 1.75), _srgb((60, 60, 70)), 0.0, bucket=b)
+        _box((3.0, 0.1, 2.0), (-5.5, 7.8, 4.2), _srgb((150, 210, 255)), 0.02, bucket=b)
+        for x in (-7, 7):
+            _box((0.9, 0.9, 0.9), (x, 6.0, 0.45), _srgb((140, 90, 50)), 0.05, bucket=b)  # plant pot
+            _box((1.4, 1.4, 1.4), (x, 6.0, 1.6), _srgb((60, 160, 70)), 0.2, bucket=b)
+    else:  # home
+        _room(b, (200, 170, 130), (250, 225, 200), (240, 205, 175))
+        _box((6, 1.2, 1.1), (0, 7.0, 0.55), _srgb((235, 235, 240)), 0.04, bucket=b)     # counter
+        _box((6, 0.1, 1.6), (0, 7.8, 2.4), _srgb((250, 250, 250)), 0.02, bucket=b)
+        _box((2.2, 1.4, 0.15), (5.5, 4.5, 1.4), _srgb((170, 110, 60)), 0.03, bucket=b)  # table
+        _box((0.15, 0.15, 1.3), (5.5, 4.5, 0.7), _srgb((120, 80, 40)), 0.0, bucket=b)
+        _box((1.8, 0.1, 1.8), (-6, 7.8, 4.0), _srgb((150, 210, 255)), 0.02, bucket=b)
+    return b
+
+
+SKY = {"classroom": (0.8, 0.9, 1.0), "courtroom": (0.8, 0.85, 0.9), "street": (0.55, 0.78, 1.0),
+       "office": (0.85, 0.9, 1.0), "home": (0.9, 0.9, 0.95)}
+
+
+# ---------------------------------------------------------------- characters
+class Actor:
+    def __init__(self, name, look, slot_x, is_pete=False, index=0):
+        look = normalize(look, index)
+        self.name, self.slot_x, self.is_pete = name, slot_x, is_pete
+        skin, hair, shirt = (_srgb(SKIN[look["skin"]]), _srgb(HAIR[look["hair"]]),
+                             _srgb(SHIRT[look["shirt"]]))
+        pants = tuple(v * 0.35 for v in shirt) if not is_pete else _srgb((40, 60, 130))
+        self.objs = []
+        self.root = _empty((0, 0, 0))
+        self.hipL = _empty((-0.26, 0, 1.1), self.root)
+        self.hipR = _empty((0.26, 0, 1.1), self.root)
+        self.shL = _empty((-0.75, 0, 2.1), self.root)
+        self.shR = _empty((0.75, 0, 2.1), self.root)
+        self.neck = _empty((0, 0, 2.1), self.root)
+        _box((1.0, 0.5, 1.0), (0, 0, 1.6), shirt, 0.04, self.root, self.objs)
+        _box((0.48, 0.5, 1.1), (0, 0, -0.55), pants, 0.04, self.hipL, self.objs)
+        _box((0.48, 0.5, 1.1), (0, 0, -0.55), pants, 0.04, self.hipR, self.objs)
+        _box((0.45, 0.45, 1.0), (0, 0, -0.5), skin, 0.04, self.shL, self.objs)
+        _box((0.45, 0.45, 1.0), (0, 0, -0.5), skin, 0.04, self.shR, self.objs)
+        _box((0.85, 0.85, 0.85), (0, 0, 0.45), skin, 0.10, self.neck, self.objs)
+        for ex in (-0.2, 0.2):
+            _box((0.10, 0.02, 0.17), (ex, -0.43, 0.55), INK, 0.01, self.neck, self.objs)
+        self.mouth_closed = _box((0.36, 0.02, 0.06), (0, -0.43, 0.27), INK, 0.01, self.neck, self.objs)
+        self.mouth_open = _box((0.30, 0.02, 0.20), (0, -0.43, 0.24), (0.25, 0.02, 0.04), 0.02,
+                               self.neck, self.objs)
+        self._hair(look, hair, shirt)
+        if look["accessory"] == "glasses":
+            for ex in (-0.2, 0.2):
+                _box((0.26, 0.02, 0.22), (ex, -0.45, 0.55), INK, 0.01, self.neck, self.objs)
+                _box((0.18, 0.025, 0.14), (ex, -0.46, 0.55), skin, 0.01, self.neck, self.objs)
+        if look["accessory"] == "beard":
+            _box((0.86, 0.1, 0.3), (0, -0.40, 0.14), _srgb((50, 32, 22)), 0.03, self.neck, self.objs)
+        self.set_visible(False)
+
+    def _hair(self, look, hair, shirt):
+        st, acc, n = look["hair_style"], look["accessory"], self.neck
+        o = self.objs
+        if st == "spiky":
+            for i, x in enumerate((-0.3, -0.1, 0.1, 0.3)):
+                _box((0.18, 0.5, 0.25 + 0.08 * (i % 2)), (x, 0, 0.95), hair, 0.03, n, o)
+        elif st == "cap":
+            _box((0.9, 0.9, 0.22), (0, 0, 0.9), shirt, 0.05, n, o)
+            _box((0.7, 0.5, 0.06), (0, -0.55, 0.83), shirt, 0.02, n, o)
+        elif st == "long":
+            _box((0.92, 0.92, 0.22), (0, 0, 0.9), hair, 0.05, n, o)
+            _box((0.92, 0.2, 0.95), (0, 0.4, 0.3), hair, 0.05, n, o)
+            for sx in (-0.45, 0.45):
+                _box((0.12, 0.7, 0.9), (sx, 0.1, 0.25), hair, 0.04, n, o)
+        elif st == "bun":
+            _box((0.9, 0.9, 0.2), (0, 0, 0.9), hair, 0.05, n, o)
+            _box((0.3, 0.3, 0.3), (0, 0.15, 1.15), hair, 0.08, n, o)
+        elif st == "curly":
+            for x in (-0.3, 0, 0.3):
+                for y in (-0.2, 0.2):
+                    _box((0.3, 0.3, 0.3), (x, y, 0.95), hair, 0.1, n, o)
+        if acc == "hat":
+            _box((1.2, 1.2, 0.08), (0, 0, 0.92), INK, 0.02, n, o)
+            _box((0.7, 0.7, 0.6), (0, 0, 1.22), INK, 0.03, n, o)
+
+    def set_visible(self, vis):
+        for o in self.objs:
+            o.hide_render = not vis
+            o.hide_viewport = not vis
+
+    def pose(self, t, speaking, excited, walking, x, y, yaw):
+        r = self.root
+        hop = 0.28 * abs(math.sin(6 * t)) if (excited and speaking) else 0.0
+        r.location = (x, y, 0.04 * math.sin(3 * t) + hop)
+        r.rotation_euler = (0, 0, yaw)
+        swing = 0.7 * math.sin(10 * t) if walking else (0.35 * math.sin(8 * t) if speaking else 0.05 * math.sin(2 * t))
+        self.hipL.rotation_euler = (swing if walking else 0, 0, 0)
+        self.hipR.rotation_euler = (-swing if walking else 0, 0, 0)
+        self.shL.rotation_euler = (-swing, 0, 0.12)
+        if excited and speaking:
+            self.shR.rotation_euler = (0, -2.5 + 0.3 * math.sin(12 * t), 0)
+        else:
+            self.shR.rotation_euler = (swing, 0, -0.12)
+        self.neck.rotation_euler = (0.08 * math.sin(7 * t) if speaking else 0.02 * math.sin(2 * t), 0, 0)
+        open_ = speaking and int(t * 7) % 2 == 0
+        self.mouth_open.hide_render = not open_
+        self.mouth_closed.hide_render = open_
+
+
+# ---------------------------------------------------------------- engine
+def _setup(width, height, samples):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    c = sc.cycles
+    c.device, c.samples, c.use_denoising = "CPU", samples, True
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces = 2, 1, 0
+    c.transmission_bounces = 0
+    c.caustics_reflective = c.caustics_refractive = False
+    sc.render.resolution_x, sc.render.resolution_y = width, height
+    sc.render.resolution_percentage = 100
+    sc.render.image_settings.file_format = "PNG"
+    bpy.ops.object.camera_add(location=(0, -10.5, 3.0), rotation=(math.radians(88.5), 0, 0))
+    cam = bpy.context.object
+    cam.data.lens = 38
+    sc.camera = cam
+    bpy.ops.object.light_add(type="SUN", location=(4, -6, 10))
+    sun = bpy.context.object
+    sun.data.energy = 3.6
+    sun.rotation_euler = (math.radians(52), math.radians(10), math.radians(30))
+    sc.world = bpy.data.worlds.new("w")
+    sc.world.use_nodes = True
+    return sc, cam
+
+
+def render_story(script, durations, workdir, cfg, speaker_voices=None):
+    """Renders one mp4 per script line. durations: seconds per line (audio length + pause).
+    Returns a list of clip paths (silent, 1080x1920, 30fps)."""
+    v = cfg["video"]
+    rw, rh = int(v.get("render_width", 540)), int(v.get("render_height", 960))
+    fps = int(v.get("render_fps", 10))
+    samples = int(v.get("render_samples", 4))
+    workdir = Path(workdir)
+    sc, cam = _setup(rw, rh, samples)
+
+    # scenes
+    scenes = {n: build_scene(n) for n in SCENES}
+
+    def show_scene(name):
+        for n, objs in scenes.items():
+            for o in objs:
+                o.hide_render = n != name
+        bg = SKY.get(name, (0.8, 0.9, 1.0))
+        nodes = sc.world.node_tree.nodes["Background"]
+        nodes.inputs[0].default_value = (*bg, 1)
+        nodes.inputs[1].default_value = 1.5
+
+    # cast
+    chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
+    chars = [c for c in chars if c["name"].strip().lower() != "pete"][:3]
+    slots = {1: [0.0], 2: [-1.7, 1.7], 3: [-2.5, 0.0, 2.5]}.get(len(chars), [])
+    actors = {}
+    for i, c in enumerate(chars):
+        actors[c["name"].strip().lower()] = Actor(c["name"], c, slots[i], index=i + 1)
+    pete = Actor("Pete", {"skin": "light", "hair": "red", "hair_style": "spiky", "shirt": "white",
+                          "accessory": "none"}, 0.0, is_pete=True)
+    arrived = {}
+    scene_name = "classroom"
+    clips = []
+    for li, (line, dur) in enumerate(zip(script["lines"], durations)):
+        t0 = time.time()
+        sname = str(line.get("scene", scene_name)).lower()
+        scene_name = sname if sname in SCENES else scene_name
+        show_scene(scene_name)
+        who = str(line.get("speaker", "Pete")).strip().lower()
+        is_pete = who == "pete" or who not in actors
+        text = line["text"].strip()
+        excited = text.endswith(("!", "?"))
+        speech = max(0.4, dur - 0.25)
+        frames = max(2, int(math.ceil(dur * fps)))
+        spk = pete if is_pete else actors[who]
+        for a in actors.values():            # visible once they have walked in
+            a.set_visible(a is spk or arrived.get(a.name, False))
+        pete.set_visible(is_pete)
+        first = not is_pete and not arrived.get(spk.name, False)
+        other = [a for a in actors.values() if a is not spk]
+        fdir = out = workdir / f"r3d_{li}"
+        fdir.mkdir(exist_ok=True)
+        for f in range(frames):
+            t = f / fps
+            # camera: slightly follows the speaker
+            sx = 0.0 if is_pete else spk.slot_x
+            cam.location = (sx * 0.35, -10.5, 3.0)
+            if is_pete:
+                spk.pose(t, t < speech, excited, False, 0.0, -3.2, 0.0)
+            else:
+                walk_t = 0.9 if first else 0.0
+                p = min(t / walk_t, 1.0) if first else 1.0
+                p = 1 - (1 - p) ** 2
+                start_x = -7.5 if spk.slot_x <= 0 else 7.5
+                x = start_x + (spk.slot_x - start_x) * p
+                walking = first and t < walk_t
+                yaw = (0.25 if spk.slot_x < 0 else -0.25) if len(chars) > 1 and not walking else 0.0
+                spk.pose(t, (t < speech) and not walking, excited, walking, x, 0.0, yaw)
+                for o in other:
+                    if arrived.get(o.name, False):
+                        o.pose(t, False, False, False, o.slot_x, 0.0,
+                               -0.25 if o.slot_x < 0 else 0.25)
+            sc.render.filepath = str(fdir / f"f_{f:04d}.png")
+            bpy.ops.render.render(write_still=True)
+        if not is_pete:
+            arrived[spk.name] = True
+        mp4 = workdir / f"clip3d_{li}.mp4"
+        w, h = v["width"], v["height"]
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps),
+                        "-i", str(fdir / "f_%04d.png"), "-vf",
+                        f"scale={w}:{h}:flags=lanczos,fps=30", "-c:v", "libx264",
+                        "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "18", str(mp4)],
+                       check=True)
+        print(f"3D line {li + 1}/{len(durations)}: {frames} frames in {time.time() - t0:.0f}s", flush=True)
+        clips.append(mp4)
+    return clips

@@ -79,7 +79,8 @@ def _caption_filters(text, speech_dur, workdir, idx, w, h, y="h*0.60"):
     return ",".join(filters)
 
 
-def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=None):
+def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=None,
+                  plain=False, cap_y=None):
     """actor: {"sprites": make_sprites() dict, "slot": "left"|"right"|"center"} for the speaker.
     listener: sprites dict of the character standing silently on the other side, or None."""
     w, h = cfg["video"]["width"], cfg["video"]["height"]
@@ -87,13 +88,17 @@ def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=Non
     dur = speech + 0.25  # tiny pause between lines
     pw, ph = int(w * 1.16) // 2 * 2, int(h * 1.16) // 2 * 2
     px = f"(iw-ow)*t/{dur:.2f}" if idx % 2 == 0 else f"(iw-ow)*(1-t/{dur:.2f})"
-    cap_y = "h*0.40" if actor else "h*0.60"
-    base = (f"[0:v]scale={pw}:{ph}:force_original_aspect_ratio=increase,"
-            f"crop={w}:{h}:x='{px}':y='(ih-oh)/2',"
-            f"setsar=1,fps=30,"
-            f"eq=contrast=1.08:saturation=1.18:brightness=-0.08,"
-            f"vignette=PI/5,"
-            + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
+    cap_y = cap_y or ("h*0.40" if actor else "h*0.60")
+    if plain:   # pre-rendered 3D clip: no pan/grade, just captions
+        base = (f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps=30,"
+                + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
+    else:
+      base = (f"[0:v]scale={pw}:{ph}:force_original_aspect_ratio=increase,"
+              f"crop={w}:{h}:x='{px}':y='(ih-oh)/2',"
+              f"setsar=1,fps=30,"
+              f"eq=contrast=1.08:saturation=1.18:brightness=-0.08,"
+              f"vignette=PI/5,"
+              + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
     out = workdir / f"seg_{idx}.mp4"
     cmd = ["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip), "-i", str(audio)]
     if not actor:

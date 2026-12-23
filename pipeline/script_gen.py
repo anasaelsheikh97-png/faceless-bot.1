@@ -50,8 +50,9 @@ Rules:
 - Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue:
   most lines are spoken by a character or by Pete. "speaker" is a character name or "Pete".
 - Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
-- For each line give 2-3 English stock-footage keywords for the background scene
-  (prefer cartoon / animation / place visuals such as school, courtroom, street).
+- For each line give 2-3 English stock-footage keywords (cartoon / place visuals) AND a "scene":
+  exactly one of classroom, courtroom, street, office, home. Keep the same scene for several lines
+  in a row and change it only when the story moves to a new place.
 - Last line: a short twist or punchline.
 
 Look options (use ONLY these values):
@@ -65,7 +66,8 @@ Return ONLY JSON in this shape:
  "description": "2 sentence description with 3 hashtags",
  "characters": [{{"name": "Mia", "gender": "f", "skin": "tan", "hair": "black", "hair_style": "long",
                   "shirt": "purple", "accessory": "none"}}],
- "lines": [{{"speaker": "Mia", "text": "spoken line", "keywords": "stock footage search"}}]}}"""
+ "lines": [{{"speaker": "Mia", "text": "spoken line", "keywords": "stock footage search",
+             "scene": "classroom"}}]}}"""
 
 FAST_FACTS_PROMPT = PROMPT.replace(
     "- Split the narration into 5-8 short lines, one idea per line.",

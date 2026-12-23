@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from pipeline.script_gen import generate_script
 from pipeline.tts import synthesize
 from pipeline.visuals import fetch_clip
-from pipeline.assemble import build_segment, join_segments
+from pipeline.assemble import audio_duration, build_segment, join_segments
 from pipeline.upload import upload
 from pipeline.characters import make_sprites, normalize
 
@@ -49,6 +49,36 @@ def _speaker(line, cast):
     return cast.get(name) or cast["pete"]
 
 
+def _voices(script):
+    """speaker name (lower) -> (gemini voice, fallback pitch)."""
+    out = {"pete": ("Puck", 1.0)}
+    chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
+    m = f = 0
+    for c in [c for c in chars if c["name"].strip().lower() != "pete"][:3]:
+        if str(c.get("gender", "m")).lower().startswith("f"):
+            out[c["name"].strip().lower()] = (FEMALE_VOICES[f % len(FEMALE_VOICES)], 1.12 + 0.04 * (f % 3))
+            f += 1
+        else:
+            out[c["name"].strip().lower()] = (MALE_VOICES[m % len(MALE_VOICES)], 0.86 + 0.05 * (m % 3))
+            m += 1
+    return out
+
+
+def make_3d_segments(script, cfg, work):
+    """Voices first (to know each line's length), then 3D render, then captions."""
+    from pipeline.render3d import render_story   # needs the bpy package
+    voices = _voices(script)
+    audios, durs = [], []
+    for i, line in enumerate(script["lines"]):
+        voice, pitch = voices.get(str(line.get("speaker", "Pete")).strip().lower(), voices["pete"])
+        a = synthesize(line["text"], work / f"voice_{i}.mp3", cfg, voice=voice, pitch=pitch)
+        audios.append(a)
+        durs.append(audio_duration(a) + 0.25)
+    clips = render_story(script, durs, work, cfg)
+    return [build_segment(c, a, line["text"], work, i, cfg, plain=True, cap_y="h*0.14")
+            for i, (c, a, line) in enumerate(zip(clips, audios, script["lines"]))]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="make the video but do not upload")
@@ -65,25 +95,33 @@ def main():
     work = Path("work"); shutil.rmtree(work, ignore_errors=True); work.mkdir()
     out_dir = Path("output"); out_dir.mkdir(exist_ok=True)
 
-    used, segments = set(), []
+    segments = None
     story = cfg.get("style") == "story" and cfg.get("characters", True)
-    cast = _build_cast(script, work, cfg.get("character_style", "blocky")) if story else {}
-    last_other = None
-    for i, line in enumerate(script["lines"]):
-        who = _speaker(line, cast) if story else None
-        voice, pitch = (who["voice"], who["pitch"]) if who else (None, 1.0)
-        audio = synthesize(line["text"], work / f"voice_{i}.mp3", cfg, voice=voice, pitch=pitch)
-        clip = fetch_clip(line["keywords"], work / f"clip_{i}.mp4", used,
-                          animation=cfg.get("style") == "story")
-        actor, listener = None, None
-        if who:
-            actor = {"sprites": who["sprites"], "slot": who["slot"]}
-            if who["key"] != "pete" and last_other and last_other["key"] != who["key"]:
-                listener = last_other["sprites"]
-            if who["key"] != "pete":
-                last_other = who
-        segments.append(build_segment(clip, audio, line["text"], work, i, cfg,
-                                      actor=actor, listener=listener))
+    if story and cfg.get("visuals", "2d") == "3d":
+        try:
+            segments = make_3d_segments(script, cfg, work)
+        except Exception as e:   # never lose the video: fall back to the 2D look
+            print(f"3D render failed ({type(e).__name__}: {str(e)[:300]}); using the 2D look instead", flush=True)
+            segments = None
+    if segments is None:
+        used, segments = set(), []
+        cast = _build_cast(script, work, cfg.get("character_style", "blocky")) if story else {}
+        last_other = None
+        for i, line in enumerate(script["lines"]):
+            who = _speaker(line, cast) if story else None
+            voice, pitch = (who["voice"], who["pitch"]) if who else (None, 1.0)
+            audio = synthesize(line["text"], work / f"voice_{i}.mp3", cfg, voice=voice, pitch=pitch)
+            clip = fetch_clip(line["keywords"], work / f"clip_{i}.mp4", used,
+                              animation=cfg.get("style") == "story")
+            actor, listener = None, None
+            if who:
+                actor = {"sprites": who["sprites"], "slot": who["slot"]}
+                if who["key"] != "pete" and last_other and last_other["key"] != who["key"]:
+                    listener = last_other["sprites"]
+                if who["key"] != "pete":
+                    last_other = who
+            segments.append(build_segment(clip, audio, line["text"], work, i, cfg,
+                                          actor=actor, listener=listener))
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     final = join_segments(segments, out_dir / f"short-{stamp}.mp4", work)
