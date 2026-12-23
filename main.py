@@ -21,12 +21,12 @@ FEMALE_VOICES = ["Kore", "Aoede", "Leda", "Zephyr", "Callirrhoe", "Autonoe"]
 PETE_LOOK = {"skin": "light", "hair": "red", "hair_style": "spiky", "shirt": "white", "accessory": "none"}
 
 
-def _build_cast(script, work):
+def _build_cast(script, work, style="blocky"):
     """name -> {sprites, voice, pitch}. Pete (the narrator) is always in the cast."""
     chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
     chars = [c for c in chars if c["name"].strip().lower() != "pete"][:4]
     cast, m, f = {}, 0, 0
-    pete_sprites = make_sprites("Pete", normalize(PETE_LOOK, 0), work)
+    pete_sprites = make_sprites("Pete", normalize(PETE_LOOK, 0), work, style)
     cast["pete"] = {"sprites": pete_sprites, "voice": "Puck", "pitch": 1.0}
     for i, c in enumerate(chars, start=1):
         female = str(c.get("gender", "m")).lower().startswith("f")
@@ -37,7 +37,7 @@ def _build_cast(script, work):
             voice, pitch = MALE_VOICES[m % len(MALE_VOICES)], 0.86 + 0.05 * (m % 3)
             m += 1
         cast[c["name"].strip().lower()] = {
-            "sprites": make_sprites(c["name"], normalize(c, i), work),
+            "sprites": make_sprites(c["name"], normalize(c, i), work, style),
             "voice": voice, "pitch": pitch}
     return cast
 
@@ -65,7 +65,7 @@ def main():
 
     used, segments = set(), []
     story = cfg.get("style") == "story" and cfg.get("characters", True)
-    cast = _build_cast(script, work) if story else {}
+    cast = _build_cast(script, work, cfg.get("character_style", "blocky")) if story else {}
     for i, line in enumerate(script["lines"]):
         who = _speaker(line, cast) if story else None
         voice, pitch = (who["voice"], who["pitch"]) if who else (None, 1.0)

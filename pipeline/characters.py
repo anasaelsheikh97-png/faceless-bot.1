@@ -109,11 +109,87 @@ def _sprite(look, name, mouth_open):
     return im.resize((800, 800), Image.LANCZOS)
 
 
-def make_sprites(name, look, outdir):
+def _shade(c, f):
+    return tuple(max(0, min(255, int(v * f))) for v in c)
+
+
+def _block(d, box, color, r=0, bevel=True):
+    """A chunky toy-brick style block with a lit top/left edge and a darker outline."""
+    x0, y0, x1, y1 = [v * K for v in box]
+    d.rounded_rectangle((x0, y0, x1, y1), radius=r * K, fill=color, outline=INK, width=8 * K)
+    if bevel:
+        t = 14 * K
+        d.rounded_rectangle((x0 + 8 * K, y0 + 8 * K, x1 - 8 * K, y0 + 8 * K + t), radius=r * K // 2,
+                            fill=_shade(color, 1.25))
+        d.rounded_rectangle((x1 - 8 * K - t, y0 + 8 * K + t, x1 - 8 * K, y1 - 8 * K), radius=r * K // 2,
+                            fill=_shade(color, 0.82))
+
+
+def _sprite_blocky(look, name, mouth_open):
+    S = 800 * K
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    skin, hair, shirt = SKIN[look["skin"]], HAIR[look["hair"]], SHIRT[look["shirt"]]
+    style, acc = look["hair_style"], look["accessory"]
+    # arms + torso
+    _block(d, (90, 480, 215, 800), skin, 22)
+    _block(d, (585, 480, 710, 800), skin, 22)
+    _block(d, (190, 450, 610, 800), shirt, 24)
+    _block(d, (350, 450, 450, 520), _shade(skin, 0.92), 10, bevel=False)   # neck
+    # back hair for long style
+    if style == "long":
+        _block(d, (205, 90, 595, 520), hair, 40)
+    # head
+    _block(d, (230, 90, 570, 470), skin, 56)
+    # hair
+    if style in ("spiky", "curly"):
+        for i, x in enumerate(range(240, 540, 75)):
+            _block(d, (x, 40 if i % 2 else 55, x + 70, 150), hair, 12)
+    elif style in ("cap", "long", "bun"):
+        _block(d, (222, 70, 578, 185), shirt if style == "cap" else hair, 36)
+        if style == "cap":
+            _block(d, (380, 150, 640, 190), shirt, 14)
+        if style == "bun":
+            _block(d, (350, 10, 450, 85), hair, 24)
+    # face
+    _block(d, (300, 250, 360, 330), INK, 14, bevel=False)
+    _block(d, (440, 250, 500, 330), INK, 14, bevel=False)
+    d.rounded_rectangle((322 * K, 262 * K, 342 * K, 282 * K), radius=6 * K, fill="white")
+    d.rounded_rectangle((462 * K, 262 * K, 482 * K, 282 * K), radius=6 * K, fill="white")
+    d.line((285 * K, 230 * K, 365 * K, 222 * K), fill=INK, width=12 * K)
+    d.line((435 * K, 222 * K, 515 * K, 230 * K), fill=INK, width=12 * K)
+    if acc == "beard":
+        _block(d, (245, 345, 555, 460), (50, 32, 22), 34)
+        _block(d, (340, 375, 460, 425), (50, 32, 22), 10, bevel=False)
+    if mouth_open:
+        d.rounded_rectangle((345 * K, 365 * K, 455 * K, 430 * K), radius=24 * K, fill=(70, 20, 30), outline=INK, width=8 * K)
+        d.rounded_rectangle((365 * K, 400 * K, 435 * K, 424 * K), radius=10 * K, fill=(235, 100, 110))
+    else:
+        d.arc((330 * K, 330 * K, 470 * K, 420 * K), 15, 165, fill=INK, width=11 * K)
+    if acc == "glasses":
+        for x in (280, 420):
+            d.rounded_rectangle((x * K, 235 * K, (x + 100) * K, 345 * K), radius=14 * K, outline=INK, width=9 * K)
+        d.line((380 * K, 285 * K, 420 * K, 285 * K), fill=INK, width=9 * K)
+    if acc == "hat":
+        _block(d, (270, -10, 530, 100), INK, 14, bevel=False)
+        _block(d, (215, 80, 585, 120), INK, 14, bevel=False)
+    try:
+        font = ImageFont.truetype(FONT, 52 * K)
+    except OSError:
+        font = ImageFont.truetype(FONT_FALLBACK, 52 * K)
+    label = name.upper()[:12]
+    w = d.textlength(label, font=font)
+    d.rounded_rectangle(((S - w) / 2 - 26 * K, 690 * K, (S + w) / 2 + 26 * K, 775 * K), radius=14 * K, fill=INK)
+    d.text(((S - w) / 2, 695 * K), label, font=font, fill=(255, 214, 10))
+    return im.resize((800, 800), Image.LANCZOS)
+
+
+def make_sprites(name, look, outdir, style="blocky"):
     """Returns (closed_png, open_png) paths."""
     outdir = Path(outdir)
     safe = "".join(c for c in name if c.isalnum()) or "char"
     closed, opened = outdir / f"{safe}_closed.png", outdir / f"{safe}_open.png"
-    _sprite(look, name, False).save(closed)
-    _sprite(look, name, True).save(opened)
+    draw = _sprite_blocky if style == "blocky" else _sprite
+    draw(look, name, False).save(closed)
+    draw(look, name, True).save(opened)
     return closed, opened
