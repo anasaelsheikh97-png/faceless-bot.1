@@ -2,7 +2,7 @@
 #        "facts" = surprising facts, also with fast cuts and a twist
 style: "story"
 # Change the niche / story premise here. Nothing else in the code needs editing.
-niche: "weird town laws, school and office mishaps, absurd rules, silly misunderstandings (for facts style: surprising facts about science, history and the human body)"
+niche: "short stories with a twist ending: funny town laws, school and office mishaps, absurd rules, silly misunderstandings, surprising endings"
 tone: "funny, expressive, fast-paced, dramatic twist"
 language: "English"
 
@@ -27,7 +27,7 @@ models:
 youtube:
   privacy_status: "private"   # keep "private" until you have reviewed a few videos, then use "public"
   category_id: "27"           # 27 = Education
-  tags: ["shorts", "story", "funny", "animation", "storytime"]
+  tags: ["short stories", "shortstories", "storytime", "story", "funny", "twist ending", "shorts"]
 
 # Topics already used are stored here so videos don't repeat
 history_file: "history.json"
