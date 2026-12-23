@@ -20,6 +20,8 @@ video:
   height: 1920
   clips_per_video: 6
 
+# Voice providers are tried in this order; the first one that works is used.
+voice_order: ["kokoro", "elevenlabs", "gemini", "gtts", "edge"]
 models:
   script_model: "claude-sonnet-5-5"   # used only if GEMINI_API_KEY is not set
   groq_model: "llama-3.3-70b-versatile"   # auto-falls back to another Groq model if retired

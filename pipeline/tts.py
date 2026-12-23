@@ -1,4 +1,5 @@
-"""Step 2: narration audio. Chain: ElevenLabs -> Gemini TTS -> gTTS -> Edge TTS.
+"""Step 2: narration audio. Chain (order set by `voice_order` in config.yaml):
+Kokoro (free, local, many voices) -> ElevenLabs -> Gemini TTS -> gTTS -> Edge TTS.
 Once a provider fails (e.g. free-plan limits) the next one is used for the rest of the run."""
 import base64
 import os
@@ -36,10 +37,10 @@ def _gemini(text, out_path, cfg, voice=None):
         },
     }
     last = None
-    for attempt in range(4):
+    for attempt in range(2):
         try:
             r = requests.post(url, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-                              json=body, timeout=120)
+                              json=body, timeout=60)
         except requests.RequestException as e:      # timeouts etc: retry
             last = type(e).__name__
             time.sleep(3)
@@ -64,6 +65,31 @@ def _gemini(text, out_path, cfg, voice=None):
             continue
         break
     raise RuntimeError(f"Gemini TTS error {last}")
+
+
+# our per-character voice names (Gemini names) -> Kokoro voices
+KOKORO_MAP = {"Puck": "am_puck", "Charon": "am_onyx", "Fenrir": "am_fenrir", "Orus": "am_michael",
+              "Iapetus": "bm_george", "Algenib": "am_adam", "Umbriel": "bm_daniel",
+              "Kore": "af_kore", "Aoede": "af_aoede", "Leda": "bf_emma", "Zephyr": "af_sky",
+              "Callirrhoe": "af_nova", "Autonoe": "bf_isabella"}
+_kpipes = {}
+
+
+def _kokoro(text, out_path, cfg, voice=None):
+    import numpy as np
+    import soundfile as sf
+    from kokoro import KPipeline
+    kv = KOKORO_MAP.get(voice or "", "af_heart")
+    lang = kv[0]                       # 'a' American, 'b' British
+    if lang not in _kpipes:
+        _kpipes[lang] = KPipeline(lang_code=lang)
+    chunks = [a for _, _, a in _kpipes[lang](text, voice=kv, speed=1.0) if a is not None]
+    if not chunks:
+        raise RuntimeError("kokoro produced no audio")
+    wav = str(out_path) + ".wav"
+    sf.write(wav, np.concatenate([np.asarray(c) for c in chunks]), 24000)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, str(out_path)], check=True)
+    os.remove(wav)
 
 
 def _gtts(text, out_path, cfg, voice=None):
@@ -100,10 +126,10 @@ def _pitch(path, factor):
 
 def synthesize(text, out_path, cfg, voice=None, pitch=1.0):
     """voice: a Gemini voice name for this speaker; pitch: fallback voice shift (1.0 = none)."""
-    chain = [("elevenlabs", "ELEVENLABS_API_KEY", _eleven),
-             ("gemini", "GEMINI_API_KEY", _gemini),
-             ("gtts", None, _gtts),
-             ("edge", None, _edge)]
+    providers = {"kokoro": (None, _kokoro), "elevenlabs": ("ELEVENLABS_API_KEY", _eleven),
+                 "gemini": ("GEMINI_API_KEY", _gemini), "gtts": (None, _gtts), "edge": (None, _edge)}
+    order = cfg.get("voice_order") or ["kokoro", "elevenlabs", "gemini", "gtts", "edge"]
+    chain = [(n, providers[n][0], providers[n][1]) for n in order if n in providers]
     errors = []
     for name, env, fn in chain:
         if name in _dead or (env and not os.environ.get(env)):
@@ -112,7 +138,7 @@ def synthesize(text, out_path, cfg, voice=None, pitch=1.0):
             fn(text, out_path, cfg, voice)
             if os.path.exists(out_path) and os.path.getsize(out_path) > 1000:
                 _fails[name] = 0
-                if name != "gemini":      # Gemini already has distinct voices
+                if name not in ("gemini", "kokoro"):      # these already have distinct voices
                     _pitch(out_path, pitch)
                 return out_path
             raise RuntimeError("empty audio")
