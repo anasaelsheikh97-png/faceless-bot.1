@@ -38,7 +38,7 @@ def _box(size, loc, color, bevel=0.04, parent=None, bucket=None):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o = bpy.context.object
     o.scale = size
-    bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     if bevel:
         bv = o.modifiers.new("b", "BEVEL")
         bv.width = bevel
@@ -82,6 +82,10 @@ def build_scene(name):
             _box((0.15, 0.15, 1.4), (x - 0.7, 4.2, 0.7), _srgb((90, 90, 100)), 0.0, bucket=b)
             _box((0.15, 0.15, 1.4), (x + 0.7, 4.2, 0.7), _srgb((90, 90, 100)), 0.0, bucket=b)
         _box((2.6, 1.2, 1.0), (7.0, 6.0, 0.5), _srgb((140, 90, 50)), 0.03, bucket=b)   # teacher desk
+        _box((0.9, 0.12, 0.9), (-3.6, 7.75, 6.2), _srgb((250, 250, 250)), 0.2, bucket=b)  # wall clock
+        _box((0.06, 0.14, 0.3), (-3.6, 7.7, 6.35), INK, 0.0, bucket=b)
+        for i, (px, col) in enumerate(((3.8, (240, 90, 90)), (5.2, (90, 160, 240)), (6.6, (250, 200, 60)))):
+            _box((0.9, 0.06, 1.2), (px, 7.78, 5.6), _srgb(col), 0.02, bucket=b)       # posters
     elif name == "courtroom":
         _room(b, (160, 115, 75), (215, 170, 120), (200, 155, 110))
         _box((7, 1.6, 1.8), (0, 6.0, 0.9), _srgb((110, 65, 35)), 0.04, bucket=b)       # judge bench
@@ -91,6 +95,10 @@ def build_scene(name):
         _box((2.0, 0.1, 3.0), (5.5, 7.8, 4.2), _srgb((150, 30, 40)), 0.02, bucket=b)
         for x in (-5.5, 5.5):
             _box((3.0, 0.8, 0.9), (x, 3.5, 0.45), _srgb((100, 60, 35)), 0.03, bucket=b)
+        _box((0.5, 0.5, 1.6), (-1.6, 6.0, 2.6), _srgb((235, 200, 90)), 0.1, bucket=b)    # scales of justice
+        _box((1.8, 0.1, 0.1), (-1.6, 6.0, 3.5), _srgb((235, 200, 90)), 0.02, bucket=b)
+        for sx in (-2.5, -0.7):
+            _box((0.5, 0.5, 0.08), (sx, 6.0, 3.3), _srgb((235, 200, 90)), 0.03, bucket=b)
     elif name == "street":
         _box((60, 60, 0.2), (0, 6, -0.1), _srgb((95, 170, 80)), 0, bucket=b)           # grass
         _box((60, 4.0, 0.22), (0, 1.0, -0.1), _srgb((80, 80, 90)), 0, bucket=b)       # road
@@ -102,6 +110,15 @@ def build_scene(name):
             _box((3.8, 3.0, hgt), (x, 9.0, hgt / 2), _srgb(c), 0.05, bucket=b)
             _box((3.8, 0.1, 0.9), (x, 7.45, hgt * 0.55), _srgb((170, 220, 255)), 0.02, bucket=b)
             _box((1.0, 0.1, 1.8), (x, 7.45, 0.9), _srgb((90, 60, 40)), 0.02, bucket=b)
+        for x in (-5, 3):
+            _box((0.25, 0.25, 4.2), (x, 3.2, 2.1), _srgb((70, 70, 80)), 0.02, bucket=b)   # lamp post
+            _box((0.9, 0.5, 0.3), (x + 0.4, 3.2, 4.3), _srgb((255, 240, 170)), 0.05, bucket=b)
+        _box((3.4, 1.7, 1.0), (-1.5, 1.2, 0.7), _srgb((220, 60, 60)), 0.12, bucket=b)    # car
+        _box((1.9, 1.6, 0.8), (-1.3, 1.2, 1.5), _srgb((170, 220, 255)), 0.1, bucket=b)
+        for wx in (-2.5, -0.5):
+            _box((0.7, 0.2, 0.7), (wx, 0.3, 0.35), INK, 0.1, bucket=b)
+        for cx, cz in ((-6, 13), (3, 15), (9, 12)):
+            _box((4.0, 1.5, 1.2), (cx, 20, cz), _srgb((255, 255, 255)), 0.4, bucket=b)    # clouds
         for x in (-6, 7):
             _box((0.5, 0.5, 2.2), (x, 5.5, 1.1), _srgb((110, 75, 40)), 0.03, bucket=b)   # tree
             _box((2.2, 2.2, 1.8), (x, 5.5, 3.1), _srgb((60, 150, 60)), 0.2, bucket=b)
@@ -113,6 +130,9 @@ def build_scene(name):
         _box((1.2, 0.12, 0.8), (0, 6.5, 2.2), _srgb((30, 30, 40)), 0.03, bucket=b)      # monitor
         _box((0.12, 0.12, 0.4), (0, 6.5, 1.75), _srgb((60, 60, 70)), 0.0, bucket=b)
         _box((3.0, 0.1, 2.0), (-5.5, 7.8, 4.2), _srgb((150, 210, 255)), 0.02, bucket=b)
+        _box((3.6, 0.1, 2.2), (5.5, 7.8, 4.4), _srgb((250, 250, 250)), 0.03, bucket=b)    # whiteboard
+        for i in range(3):
+            _box((2.4 - 0.5 * i, 0.04, 0.1), (5.4, 7.72, 5.0 - 0.5 * i), _srgb((60, 120, 220)), 0.0, bucket=b)
         for x in (-7, 7):
             _box((0.9, 0.9, 0.9), (x, 6.0, 0.45), _srgb((140, 90, 50)), 0.05, bucket=b)  # plant pot
             _box((1.4, 1.4, 1.4), (x, 6.0, 1.6), _srgb((60, 160, 70)), 0.2, bucket=b)
@@ -123,6 +143,11 @@ def build_scene(name):
         _box((2.2, 1.4, 0.15), (5.5, 4.5, 1.4), _srgb((170, 110, 60)), 0.03, bucket=b)  # table
         _box((0.15, 0.15, 1.3), (5.5, 4.5, 0.7), _srgb((120, 80, 40)), 0.0, bucket=b)
         _box((1.8, 0.1, 1.8), (-6, 7.8, 4.0), _srgb((150, 210, 255)), 0.02, bucket=b)
+        _box((4.0, 1.6, 0.9), (-3.0, 5.2, 0.45), _srgb((90, 110, 190)), 0.15, bucket=b)    # sofa
+        _box((4.0, 0.5, 1.0), (-3.0, 5.9, 1.1), _srgb((90, 110, 190)), 0.15, bucket=b)
+        _box((0.3, 0.3, 3.0), (-6.5, 5.5, 1.5), _srgb((70, 70, 80)), 0.02, bucket=b)       # lamp
+        _box((1.1, 1.1, 0.8), (-6.5, 5.5, 3.2), _srgb((255, 235, 160)), 0.1, bucket=b)
+        _box((5.0, 3.0, 0.05), (1.0, 3.5, 0.03), _srgb((200, 90, 90)), 0.0, bucket=b)      # rug
     return b
 
 
@@ -148,11 +173,20 @@ class Actor:
         _box((1.0, 0.5, 1.0), (0, 0, 1.6), shirt, 0.04, self.root, self.objs)
         _box((0.48, 0.5, 1.1), (0, 0, -0.55), pants, 0.04, self.hipL, self.objs)
         _box((0.48, 0.5, 1.1), (0, 0, -0.55), pants, 0.04, self.hipR, self.objs)
-        _box((0.45, 0.45, 1.0), (0, 0, -0.5), skin, 0.04, self.shL, self.objs)
-        _box((0.45, 0.45, 1.0), (0, 0, -0.5), skin, 0.04, self.shR, self.objs)
+        for sh in (self.shL, self.shR):       # sleeve + hand
+            _box((0.47, 0.47, 0.55), (0, 0, -0.27), shirt, 0.04, sh, self.objs)
+            _box((0.43, 0.43, 0.48), (0, 0, -0.76), skin, 0.05, sh, self.objs)
+        for hip in (self.hipL, self.hipR):    # shoes
+            _box((0.5, 0.66, 0.14), (0, -0.07, -1.05), (0.03, 0.03, 0.04), 0.04, hip, self.objs)
+        _box((0.62, 0.02, 0.14), (0, -0.26, 1.9), tuple(min(1.0, v * 1.5 + 0.05) for v in shirt),
+             0.01, self.root, self.objs)      # chest stripe
         _box((0.85, 0.85, 0.85), (0, 0, 0.45), skin, 0.10, self.neck, self.objs)
-        for ex in (-0.2, 0.2):
-            _box((0.10, 0.02, 0.17), (ex, -0.43, 0.55), INK, 0.01, self.neck, self.objs)
+        self.eyes = [_box((0.10, 0.02, 0.17), (ex, -0.43, 0.55), INK, 0.01, self.neck, self.objs)
+                     for ex in (-0.2, 0.2)]
+        self.brows = [_box((0.20, 0.02, 0.045), (ex, -0.43, 0.74), INK, 0.01, self.neck, self.objs)
+                      for ex in (-0.2, 0.2)]
+        self.smile = [_box((0.06, 0.02, 0.06), (sx, -0.43, 0.30), INK, 0.01, self.neck, self.objs)
+                      for sx in (-0.2, 0.2)]
         self.mouth_closed = _box((0.36, 0.02, 0.06), (0, -0.43, 0.27), INK, 0.01, self.neck, self.objs)
         self.mouth_open = _box((0.30, 0.02, 0.20), (0, -0.43, 0.24), (0.25, 0.02, 0.04), 0.02,
                                self.neck, self.objs)
@@ -212,6 +246,15 @@ class Actor:
         open_ = speaking and int(t * 7) % 2 == 0
         self.mouth_open.hide_render = not open_
         self.mouth_closed.hide_render = open_
+        for sm in self.smile:
+            sm.hide_render = open_
+        blink = 0.15 if (t % 2.7) < 0.13 else 1.0
+        for e in self.eyes:
+            e.scale[2] = blink
+        lift = (0.06 if (excited and speaking) else 0.0) + (0.02 * math.sin(9 * t) if speaking else 0.0)
+        for i, br in enumerate(self.brows):
+            br.location.z = 0.74 + lift
+            br.rotation_euler[1] = (0.18 if i == 0 else -0.18) * (1.6 if (excited and speaking) else 0.4)
 
 
 # ---------------------------------------------------------------- engine
@@ -233,7 +276,9 @@ def _setup(width, height, samples):
     sc.camera = cam
     bpy.ops.object.light_add(type="SUN", location=(4, -6, 10))
     sun = bpy.context.object
-    sun.data.energy = 3.6
+    sun.data.energy = 4.0
+    sun.data.color = (1.0, 0.95, 0.86)
+    sun.data.angle = math.radians(7)      # soft shadows
     sun.rotation_euler = (math.radians(52), math.radians(10), math.radians(30))
     sc.world = bpy.data.worlds.new("w")
     sc.world.use_nodes = True
@@ -244,9 +289,9 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     """Renders one mp4 per script line. durations: seconds per line (audio length + pause).
     Returns a list of clip paths (silent, 1080x1920, 30fps)."""
     v = cfg["video"]
-    rw, rh = int(v.get("render_width", 540)), int(v.get("render_height", 960))
-    fps = int(v.get("render_fps", 10))
-    samples = int(v.get("render_samples", 4))
+    rw, rh = int(v.get("render_width", 576)), int(v.get("render_height", 1024))
+    fps = int(v.get("render_fps", 12))
+    samples = int(v.get("render_samples", 6))
     workdir = Path(workdir)
     sc, cam = _setup(rw, rh, samples)
 
@@ -287,7 +332,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         frames = max(2, int(math.ceil(dur * fps)))
         spk = pete if is_pete else actors[who]
         for a in actors.values():            # visible once they have walked in
-            a.set_visible(a is spk or arrived.get(a.name, False))
+            a.set_visible(not is_pete and (a is spk or arrived.get(a.name, False)))
         pete.set_visible(is_pete)
         first = not is_pete and not arrived.get(spk.name, False)
         other = [a for a in actors.values() if a is not spk]
@@ -296,8 +341,15 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         for f in range(frames):
             t = f / fps
             # camera: slightly follows the speaker
-            sx = 0.0 if is_pete else spk.slot_x
-            cam.location = (sx * 0.35, -10.5, 3.0)
+            p_ = f / max(frames - 1, 1)
+            shake = (0.05 * math.sin(37 * t) if (excited and t < speech) else 0.0)
+            if is_pete:
+                cam.location, pitch = (shake, -10.5 + 0.8 * p_, 3.0), 88.5
+            elif li % 2 == 0:             # close-up on the speaker, slow push-in
+                cam.location, pitch = (spk.slot_x * 0.9 + shake, -7.4 + 0.9 * p_, 3.3), 89.5
+            else:                         # wide shot of the scene
+                cam.location, pitch = (spk.slot_x * 0.3 + shake, -10.9 + 0.8 * p_, 3.0), 88.5
+            cam.rotation_euler = (math.radians(pitch), 0, 0)
             if is_pete:
                 spk.pose(t, t < speech, excited, False, 0.0, -3.2, 0.0)
             else:

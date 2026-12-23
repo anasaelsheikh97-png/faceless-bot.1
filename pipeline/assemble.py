@@ -91,6 +91,7 @@ def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=Non
     cap_y = cap_y or ("h*0.40" if actor else "h*0.60")
     if plain:   # pre-rendered 3D clip: no pan/grade, just captions
         base = (f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps=30,"
+                "eq=contrast=1.05:saturation=1.12,unsharp=5:5:0.7,"
                 + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
     else:
       base = (f"[0:v]scale={pw}:{ph}:force_original_aspect_ratio=increase,"
