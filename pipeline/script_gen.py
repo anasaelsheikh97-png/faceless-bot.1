@@ -33,7 +33,7 @@ Return ONLY JSON in this shape:
 
 
 STORY_PROMPT = """You write viral, funny mini-story scripts for faceless YouTube Shorts
-(animated-cartoon story style, like "In This Town, It's Illegal to Finish a Sentence").
+(animated-cartoon story style with a few characters talking, like "In This Town, It's Illegal to Finish a Sentence").
 Story theme / premise ideas: {niche}
 Tone: {tone}
 Language: {language}
@@ -44,18 +44,28 @@ Stories already used (do NOT repeat or closely resemble):
 
 Rules:
 - Invent ONE original, funny, self-contained story with a clear setup, escalation and a twist ending.
-- Line 1 is a punchy hook (a weird rule, a shocking situation) that makes people stay.
-- Write {lines} very short lines, MAX 9 words each, one beat per line. Each line is one quick shot.
-- Plain spoken words, no emojis, no stage directions. Make the narrator expressive.
-- For each line give 2-3 English stock-footage keywords that show the scene
-  (prefer cartoon / animation / character / reaction visuals).
-- Last line: a short twist or punchline, then invite a comment in the same line if it fits.
+- Cast: 2 or 3 characters with different names and personalities (e.g. a kid, a strict teacher, a grumpy judge),
+  plus the narrator "Pete" who tells the story. Each character has a distinct look.
+- Line 1 is a punchy hook (a weird rule, a shocking situation) said by Pete or a character.
+- Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue:
+  most lines are spoken by a character or by Pete. "speaker" is a character name or "Pete".
+- Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
+- For each line give 2-3 English stock-footage keywords for the background scene
+  (prefer cartoon / animation / place visuals such as school, courtroom, street).
+- Last line: a short twist or punchline.
+
+Look options (use ONLY these values):
+ skin: light, tan, brown, dark | hair: brown, black, red, blonde, gray, blue, white, pink
+ hair_style: spiky, cap, long, bun, bald, curly | shirt: red, blue, green, yellow, purple, orange, white, black, pink
+ accessory: none, glasses, beard, hat | gender: m or f
 
 Return ONLY JSON in this shape:
 {{"topic": "short story label",
  "title": "YouTube title under 80 chars that teases the joke",
  "description": "2 sentence description with 3 hashtags",
- "lines": [{{"text": "narration line", "keywords": "stock footage search"}}]}}"""
+ "characters": [{{"name": "Mia", "gender": "f", "skin": "tan", "hair": "black", "hair_style": "long",
+                  "shirt": "purple", "accessory": "none"}}],
+ "lines": [{{"speaker": "Mia", "text": "spoken line", "keywords": "stock footage search"}}]}}"""
 
 FAST_FACTS_PROMPT = PROMPT.replace(
     "- Split the narration into 5-8 short lines, one idea per line.",

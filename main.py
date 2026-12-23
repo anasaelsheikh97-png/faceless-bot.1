@@ -13,6 +13,38 @@ from pipeline.tts import synthesize
 from pipeline.visuals import fetch_clip
 from pipeline.assemble import build_segment, join_segments
 from pipeline.upload import upload
+from pipeline.characters import make_sprites, normalize
+
+
+MALE_VOICES = ["Charon", "Fenrir", "Orus", "Iapetus", "Algenib", "Umbriel"]  # Pete uses "Puck"
+FEMALE_VOICES = ["Kore", "Aoede", "Leda", "Zephyr", "Callirrhoe", "Autonoe"]
+PETE_LOOK = {"skin": "light", "hair": "red", "hair_style": "spiky", "shirt": "white", "accessory": "none"}
+
+
+def _build_cast(script, work):
+    """name -> {sprites, voice, pitch}. Pete (the narrator) is always in the cast."""
+    chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
+    chars = [c for c in chars if c["name"].strip().lower() != "pete"][:4]
+    cast, m, f = {}, 0, 0
+    pete_sprites = make_sprites("Pete", normalize(PETE_LOOK, 0), work)
+    cast["pete"] = {"sprites": pete_sprites, "voice": "Puck", "pitch": 1.0}
+    for i, c in enumerate(chars, start=1):
+        female = str(c.get("gender", "m")).lower().startswith("f")
+        if female:
+            voice, pitch = FEMALE_VOICES[f % len(FEMALE_VOICES)], 1.12 + 0.04 * (f % 3)
+            f += 1
+        else:
+            voice, pitch = MALE_VOICES[m % len(MALE_VOICES)], 0.86 + 0.05 * (m % 3)
+            m += 1
+        cast[c["name"].strip().lower()] = {
+            "sprites": make_sprites(c["name"], normalize(c, i), work),
+            "voice": voice, "pitch": pitch}
+    return cast
+
+
+def _speaker(line, cast):
+    name = str(line.get("speaker", "Pete")).strip().lower()
+    return cast.get(name) or cast["pete"]
 
 
 def main():
@@ -32,11 +64,16 @@ def main():
     out_dir = Path("output"); out_dir.mkdir(exist_ok=True)
 
     used, segments = set(), []
+    story = cfg.get("style") == "story" and cfg.get("characters", True)
+    cast = _build_cast(script, work) if story else {}
     for i, line in enumerate(script["lines"]):
-        audio = synthesize(line["text"], work / f"voice_{i}.mp3", cfg)
+        who = _speaker(line, cast) if story else None
+        voice, pitch = (who["voice"], who["pitch"]) if who else (None, 1.0)
+        audio = synthesize(line["text"], work / f"voice_{i}.mp3", cfg, voice=voice, pitch=pitch)
         clip = fetch_clip(line["keywords"], work / f"clip_{i}.mp4", used,
                           animation=cfg.get("style") == "story")
-        segments.append(build_segment(clip, audio, line["text"], work, i, cfg))
+        segments.append(build_segment(clip, audio, line["text"], work, i, cfg,
+                                      sprites=who["sprites"] if who else None))
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     final = join_segments(segments, out_dir / f"short-{stamp}.mp4", work)

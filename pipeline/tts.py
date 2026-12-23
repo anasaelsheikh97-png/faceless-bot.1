@@ -10,7 +10,7 @@ import requests
 _dead = set()
 
 
-def _eleven(text, out_path, cfg):
+def _eleven(text, out_path, cfg, voice=None):
     voice = cfg["models"]["elevenlabs_voice_id"]
     r = requests.post(
         f"https://api.elevenlabs.io/v1/text-to-speech/{voice}",
@@ -23,9 +23,9 @@ def _eleven(text, out_path, cfg):
     open(out_path, "wb").write(r.content)
 
 
-def _gemini(text, out_path, cfg):
+def _gemini(text, out_path, cfg, voice=None):
     model = cfg["models"].get("gemini_tts_model", "gemini-2.5-flash-preview-tts")
-    voice = cfg["models"].get("gemini_voice", "Kore")
+    voice = voice or cfg["models"].get("gemini_voice", "Kore")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = {
         "contents": [{"parts": [{"text": text}]}],
@@ -60,12 +60,14 @@ def _gemini(text, out_path, cfg):
     raise RuntimeError(f"Gemini TTS error {last}")
 
 
-def _gtts(text, out_path, cfg):
+def _gtts(text, out_path, cfg, voice=None):
     from gtts import gTTS
-    gTTS(text, lang=cfg.get("language_code", "en")).save(str(out_path))
+    tlds = ["com", "co.uk", "com.au", "co.in", "ca", "ie"]
+    tld = tlds[sum(map(ord, voice or "x")) % len(tlds)]  # different accent per character
+    gTTS(text, lang=cfg.get("language_code", "en"), tld=tld).save(str(out_path))
 
 
-def _edge(text, out_path, cfg):
+def _edge(text, out_path, cfg, voice=None):
     import asyncio
     import edge_tts
     v = cfg["models"].get("edge_voice", "en-US-AndrewNeural")
@@ -75,7 +77,23 @@ def _edge(text, out_path, cfg):
     asyncio.run(run())
 
 
-def synthesize(text, out_path, cfg):
+def _pitch(path, factor):
+    """Shift the voice up/down (keeps speed) so characters sound different even on fallbacks."""
+    if abs(factor - 1.0) < 0.01:
+        return
+    sr = int(subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+         "stream=sample_rate", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=True).stdout.strip() or 24000)
+    tmp = str(path) + ".p.mp3"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), "-af",
+                    f"asetrate={int(sr * factor)},aresample=44100,atempo={1 / factor:.4f}", tmp],
+                   check=True)
+    os.replace(tmp, str(path))
+
+
+def synthesize(text, out_path, cfg, voice=None, pitch=1.0):
+    """voice: a Gemini voice name for this speaker; pitch: fallback voice shift (1.0 = none)."""
     chain = [("elevenlabs", "ELEVENLABS_API_KEY", _eleven),
              ("gemini", "GEMINI_API_KEY", _gemini),
              ("gtts", None, _gtts),
@@ -85,8 +103,10 @@ def synthesize(text, out_path, cfg):
         if name in _dead or (env and not os.environ.get(env)):
             continue
         try:
-            fn(text, out_path, cfg)
+            fn(text, out_path, cfg, voice)
             if os.path.exists(out_path) and os.path.getsize(out_path) > 1000:
+                if name != "gemini":      # Gemini already has distinct voices
+                    _pitch(out_path, pitch)
                 return out_path
             raise RuntimeError("empty audio")
         except Exception as e:

@@ -57,7 +57,7 @@ def _chunks(text, max_chars=16):
     return [" ".join(c) for c in out]
 
 
-def _caption_filters(text, speech_dur, workdir, idx, w, h):
+def _caption_filters(text, speech_dur, workdir, idx, w, h, y="h*0.60"):
     chunks = _chunks(text)
     weights = [max(len(c), 3) for c in chunks]
     total = float(sum(weights))
@@ -75,28 +75,43 @@ def _caption_filters(text, speech_dur, workdir, idx, w, h):
             f"drawtext=fontfile={FONT}:textfile={f}:fontsize={size}:"
             f"fontcolor=0xFFD60A:borderw=7:bordercolor=black:"
             f"shadowcolor=black@0.6:shadowx=4:shadowy=5:"
-            f"x=(w-text_w)/2:y=h*0.60:enable='between(t,{start:.2f},{end:.2f})'")
+            f"x=(w-text_w)/2:y={y}:enable='between(t,{start:.2f},{end:.2f})'")
     return ",".join(filters)
 
 
-def build_segment(clip, audio, text, workdir, idx, cfg):
+def build_segment(clip, audio, text, workdir, idx, cfg, sprites=None):
+    """sprites: (mouth_closed_png, mouth_open_png) of the speaking character, or None."""
     w, h = cfg["video"]["width"], cfg["video"]["height"]
     speech = audio_duration(audio)
     dur = speech + 0.25  # tiny pause between lines
     pw, ph = int(w * 1.16) // 2 * 2, int(h * 1.16) // 2 * 2
     # slow pan, alternating direction per segment
     px = f"(iw-ow)*t/{dur:.2f}" if idx % 2 == 0 else f"(iw-ow)*(1-t/{dur:.2f})"
-    vf = (f"scale={pw}:{ph}:force_original_aspect_ratio=increase,"
-          f"crop={w}:{h}:x='{px}':y='(ih-oh)/2',"
-          f"setsar=1,fps=30,"
-          f"eq=contrast=1.08:saturation=1.18:brightness=-0.05,"
-          f"vignette=PI/5,"
-          + _caption_filters(text, speech, workdir, idx, w, h))
+    cap_y = "h*0.40" if sprites else "h*0.60"
+    base = (f"[0:v]scale={pw}:{ph}:force_original_aspect_ratio=increase,"
+            f"crop={w}:{h}:x='{px}':y='(ih-oh)/2',"
+            f"setsar=1,fps=30,"
+            f"eq=contrast=1.08:saturation=1.18:brightness=-0.08,"
+            f"vignette=PI/5,"
+            + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
     out = workdir / f"seg_{idx}.mp4"
-    _run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip), "-i", str(audio),
-          "-t", f"{dur:.2f}", "-vf", vf, "-map", "0:v", "-map", "1:a",
-          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-          "-c:a", "aac", "-ar", "44100", "-ac", "2", "-af", "apad", str(out)])
+    cmd = ["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip), "-i", str(audio)]
+    if sprites:
+        closed, opened = sprites
+        size = int(w * 0.80)
+        talk = f"lt(mod(t,0.34),0.17)*lt(t,{speech:.2f})"
+        bob = "H-h+10+9*sin(9*t)"
+        fc = (base + "[bg];"
+              f"[2:v]scale={size}:-1,format=rgba[a];[3:v]scale={size}:-1,format=rgba[b];"
+              f"[bg][a]overlay=x=(W-w)/2:y='{bob}':enable='1-({talk})'[v1];"
+              f"[v1][b]overlay=x=(W-w)/2:y='{bob}':enable='{talk}'[v]")
+        cmd += ["-loop", "1", "-i", str(closed), "-loop", "1", "-i", str(opened)]
+    else:
+        fc = base + "[v]"
+    cmd += ["-t", f"{dur:.2f}", "-filter_complex", fc, "-map", "[v]", "-map", "1:a",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-ar", "44100", "-ac", "2", "-af", "apad", str(out)]
+    _run(cmd)
     return out
 
 

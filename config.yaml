@@ -1,6 +1,7 @@
 # style: "story" = funny cartoon-style mini-stories (hook + twist, fast cuts)
 #        "facts" = surprising facts, also with fast cuts and a twist
 style: "story"
+characters: true   # story style: 2-3 drawn characters with their own looks and voices (plus Pete the narrator)
 # Change the niche / story premise here. Nothing else in the code needs editing.
 niche: "short stories with a twist ending: funny town laws, school and office mishaps, absurd rules, silly misunderstandings, surprising endings"
 tone: "funny, expressive, fast-paced, dramatic twist"
