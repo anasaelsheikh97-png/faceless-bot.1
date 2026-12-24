@@ -49,18 +49,58 @@ def _speaker(line, cast):
     return cast.get(name) or cast["pete"]
 
 
+def canonical_speakers(script):
+    """Make every line's speaker exactly 'Pete' or a cast name, so a character never gets Pete's
+    voice/picture by mistake ('Judge Brown' -> 'Judge', 'Everyone' -> the previous speaker)."""
+    cast = [str(c["name"]).strip() for c in script.get("characters", [])
+            if isinstance(c, dict) and c.get("name") and str(c["name"]).strip().lower() != "pete"]
+    low = {n.lower(): n for n in cast}
+    prev = None
+    for line in script["lines"]:
+        sp = str(line.get("speaker", "Pete")).strip()
+        k = sp.lower()
+        if k == "pete":
+            line["speaker"] = "Pete"
+            continue
+        hit = low.get(k)
+        if not hit:
+            hit = next((n for lk, n in low.items() if lk in k or k in lk), None)
+        if not hit:
+            first = k.split()[0] if k.split() else ""
+            hit = next((n for lk, n in low.items() if lk.split()[0] == first), None)
+        if not hit:      # unknown label (e.g. "Crowd"): the character who did NOT speak last
+            others = [n for n in cast if n != prev] or cast
+            hit = others[0] if others else "Pete"
+        line["speaker"] = hit
+        prev = hit if hit != "Pete" else prev
+    return script
+
+
+# age -> (kokoro-ish profile: speed, pitch). The voice list per gender/age keeps characters distinct.
+KID_M, KID_F = ["Algenib", "Orus"], ["Zephyr", "Autonoe"]
+ADULT_M, ADULT_F = ["Fenrir", "Iapetus", "Umbriel"], ["Kore", "Aoede", "Callirrhoe"]
+OLD_M, OLD_F = ["Charon", "Umbriel"], ["Leda", "Autonoe"]
+AGE_TUNE = {"kid": (1.06, 1.16), "teen": (1.04, 1.07), "adult": (1.0, 1.0), "old": (0.96, 0.93)}
+
+
 def _voices(script):
-    """speaker name (lower) -> (gemini voice, fallback pitch)."""
-    out = {"pete": ("Puck", 1.0)}
+    """speaker name (lower) -> (voice string, fallback pitch). The voice string is
+    'Name|speed|pitch' (age tuning for Kokoro; other providers use only the name)."""
+    out = {"pete": ("Puck|1.0|1.0", 1.0)}
     chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
-    m = f = 0
+    used = {"Puck"}
     for c in [c for c in chars if c["name"].strip().lower() != "pete"][:3]:
-        if str(c.get("gender", "m")).lower().startswith("f"):
-            out[c["name"].strip().lower()] = (FEMALE_VOICES[f % len(FEMALE_VOICES)], 1.12 + 0.04 * (f % 3))
-            f += 1
-        else:
-            out[c["name"].strip().lower()] = (MALE_VOICES[m % len(MALE_VOICES)], 0.86 + 0.05 * (m % 3))
-            m += 1
+        fem = str(c.get("gender", "m")).lower().startswith("f")
+        age = str(c.get("age", "adult")).lower()
+        age = age if age in AGE_TUNE else "adult"
+        pool = ({"kid": KID_F, "teen": KID_F, "adult": ADULT_F, "old": OLD_F} if fem else
+                {"kid": KID_M, "teen": KID_M, "adult": ADULT_M, "old": OLD_M})[age]
+        pool = pool + (FEMALE_VOICES if fem else MALE_VOICES)
+        name = next((v for v in pool if v not in used), pool[0])
+        used.add(name)
+        spd, pit = AGE_TUNE[age]
+        base = (1.14 if fem else 0.90)
+        out[c["name"].strip().lower()] = (f"{name}|{spd}|{pit}", base * (pit if age != "adult" else 1.0))
     return out
 
 
@@ -105,6 +145,8 @@ def main():
     history = json.loads(hist_path.read_text()) if hist_path.exists() else []
 
     script = generate_script(cfg, history)
+    if cfg.get("style") == "story":
+        canonical_speakers(script)
     print("Topic:", script["topic"])
 
     work = Path("work"); shutil.rmtree(work, ignore_errors=True); work.mkdir()

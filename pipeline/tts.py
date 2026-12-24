@@ -27,7 +27,7 @@ def _eleven(text, out_path, cfg, voice=None):
 
 def _gemini(text, out_path, cfg, voice=None):
     model = cfg["models"].get("gemini_tts_model", "gemini-2.5-flash-preview-tts")
-    voice = voice or cfg["models"].get("gemini_voice", "Kore")
+    voice = (voice or cfg["models"].get("gemini_voice", "Kore")).split("|")[0]
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = {
         "contents": [{"parts": [{"text": text}]}],
@@ -96,13 +96,15 @@ def _kokoro_load():
 
 def _kokoro(text, out_path, cfg, voice=None):
     import soundfile as sf
-    kv = KOKORO_MAP.get(voice or "", "af_heart")
+    name, speed, pitch = (str(voice or "").split("|") + ["1.0", "1.0"])[:3]
+    kv = KOKORO_MAP.get(name, "af_heart")
     k = _kokoro_load()
-    samples, sr = k.create(text, voice=kv, speed=1.0, lang="en-gb" if kv[0] == "b" else "en-us")
+    samples, sr = k.create(text, voice=kv, speed=float(speed), lang="en-gb" if kv[0] == "b" else "en-us")
     wav = str(out_path) + ".wav"
     sf.write(wav, samples, sr)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, str(out_path)], check=True)
     os.remove(wav)
+    _pitch(out_path, float(pitch))        # kids a bit higher, old people lower (same speed)
 
 
 def _gtts(text, out_path, cfg, voice=None):

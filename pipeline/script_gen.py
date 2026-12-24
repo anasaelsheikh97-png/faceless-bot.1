@@ -52,7 +52,7 @@ Rules:
   plus the narrator "Pete" who tells the story. Each character has a distinct look.
 - Line 1 is a punchy hook (a weird rule, a shocking situation) said by Pete or a character.
 - Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue:
-  most lines are spoken by a character or by Pete. "speaker" is a character name or "Pete".
+  most lines are spoken by a character or by Pete. "speaker" MUST be exactly one of the character names above or "Pete" (never "Everyone", titles or other labels).
 - Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
 - For each line give 2-3 English stock-footage keywords (cartoon / place visuals) AND a "scene":
   exactly one of classroom, courtroom, street, office, home. Keep the same scene for several lines
@@ -62,7 +62,8 @@ Rules:
 Look options (use ONLY these values):
  skin: light, tan, brown, dark | hair: brown, black, red, blonde, gray, blue, white, pink
  hair_style: spiky, cap, long, bun, bald, curly | shirt: red, blue, green, yellow, purple, orange, white, black, pink
- accessory: none, glasses, beard, hat | gender: m or f
+ accessory: none, glasses, beard, hat | gender: m or f | age: kid, teen, adult, old
+(the voice is chosen from gender + age: a kid sounds young, a judge or grandpa sounds old)
 
 Return ONLY JSON in this shape:
 {{"topic": "short story label",
@@ -70,7 +71,7 @@ Return ONLY JSON in this shape:
  "title": "YouTube title under 80 chars that teases the joke",
  "description": "2 sentence description with 3 hashtags",
  "characters": [{{"name": "Mia", "gender": "f", "skin": "tan", "hair": "black", "hair_style": "long",
-                  "shirt": "purple", "accessory": "none"}}],
+                  "shirt": "purple", "accessory": "none", "age": "kid"}}],
  "lines": [{{"speaker": "Mia", "text": "spoken line", "keywords": "stock footage search",
              "scene": "classroom", "twist": false}}]}}"""
 
