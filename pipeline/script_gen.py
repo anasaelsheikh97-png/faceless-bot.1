@@ -34,7 +34,8 @@ Return ONLY JSON in this shape:
 
 STORY_PROMPT = """You write engaging mini-story scripts for faceless YouTube Shorts: a 3D toy-block animated
 cartoon where the characters HOLD things and the story is about those things.
-Story seed (inspiration only; ignore it if you have a better idea): {niche}
+Channel format (keep it every time): "IN THIS TOWN, <something> IS BANNED" - a funny town with one weird ban.
+Today's banned object (use it; a better idea in the same format is also fine): {niche}
 Tone: {tone}
 Language: {language}
 Target spoken length: about {seconds} seconds (roughly {words} words total).
@@ -43,28 +44,22 @@ Stories already used (do NOT repeat or closely resemble):
 {history}
 
 Rules:
-- ANY kind of story is allowed: funny, sweet, adventurous, mysterious, silly, inspiring. No required formula,
-  no forced twist. It just has to be a clear, original story with a beginning, a problem and a satisfying ending.
-- The story is about THINGS: an object is the star (a stubborn umbrella, a birthday cake, a lost key...).
-  Every character holds something that matters to the story.
-- The first 3 seconds decide everything: line 1 is a hook of MAX 6 words (a question or a strange
-  situation) said by a CHARACTER (not Pete) who is holding the star object. No greetings, no slow intro.
-- The video must LOOP: the last line flows back into line 1 (echo its words or finish its thought), so when
-  the Short restarts it feels like one continuous story.
+- Line 1 is the hook, said by Mia holding the banned object, MAX 8 words, like "In this town, umbrellas are banned!".
+- Make the idea GROW: the ban has a reason, it spreads (more things get banned), people sneak around it,
+  and the story escalates beat by beat to a funny, surprising or warm ending. No fixed twist needed.
+- The video must LOOP: the last line flows back into line 1 (echo its words or finish its thought).
 - Recurring series: the main character is ALWAYS Mia (a kid girl, gender f, age kid, skin tan, hair black,
-  hair_style long, shirt purple). Keep that exact look. Add 1 or 2 other characters that fit today's story.
-- Cast: 2 or 3 characters with different names and personalities, plus the narrator "Pete" who tells the story.
-  Each character has a distinct look and a "holds" item.
-- Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue.
+  hair_style long, shirt purple). Keep that exact look. Add 1 or 2 other characters that fit the story
+  (a strict mayor, a police officer, a grumpy neighbour, a shop owner...). Each has a "holds" item.
+- Put the banned object in the top-level "banned" field (one allowed item word) and the ban in "rule".
+- Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration (Pete) and dialogue.
   "speaker" MUST be exactly one of the character names or "Pete" (never "Everyone" or other labels).
 - A line may add "prop" to hand the speaker a different item from that point on.
-- Allowed items for "holds" / "prop" (use ONLY these): umbrella, balloon, sword, phone, cake, key, book, ball,
-  flower, pizza, hammer, trophy, icecream, sandwich, coin.
+- Allowed items for "holds" / "prop" / "banned" (use ONLY these): umbrella, balloon, sword, phone, cake, key,
+  book, ball, flower, pizza, hammer, trophy, icecream, sandwich, coin.
 - Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
-- For each line give 2-3 English stock-footage keywords AND a "scene": exactly one of classroom, courtroom,
-  street, office, home, park, kitchen. Keep the same scene for several lines and change it only when the
-  story moves to a new place.
-- The last line ends the story naturally (a warm, funny or surprising ending, your choice).
+- For each line give 2-3 English stock-footage keywords AND a "scene": exactly one of street, park, kitchen,
+  home, office, classroom, courtroom. Mostly street and park (the town); change scene only when the story moves.
 
 Look options (use ONLY these values):
  skin: light, tan, brown, dark | hair: brown, black, red, blonde, gray, blue, white, pink
@@ -74,12 +69,14 @@ Look options (use ONLY these values):
 
 Return ONLY JSON in this shape:
 {{"topic": "short story label",
+ "rule": "In this town, umbrellas are banned",
+ "banned": "umbrella",
  "title": "YouTube title under 80 chars that makes people curious",
  "description": "2 sentence description with 3 hashtags",
  "characters": [{{"name": "Mia", "gender": "f", "skin": "tan", "hair": "black", "hair_style": "long",
                   "shirt": "purple", "accessory": "none", "age": "kid", "holds": "umbrella"}}],
- "lines": [{{"speaker": "Mia", "text": "spoken line", "keywords": "stock footage search",
-             "scene": "park"}}]}}"""
+ "lines": [{{"speaker": "Mia", "text": "In this town, umbrellas are banned!", "keywords": "stock footage search",
+             "scene": "street"}}]}}"""
 
 FAST_FACTS_PROMPT = PROMPT.replace(
     "- Split the narration into 5-8 short lines, one idea per line.",
@@ -228,16 +225,13 @@ def _ask_anthropic(cfg, prompt):
     return msg.content[0].text
 
 
-SEEDS = ["a stubborn umbrella", "a birthday cake nobody wants to cut", "a lost golden key", "a talking balloon",
-         "a trophy that keeps changing hands", "a magic pizza", "a book that writes itself", "a very bouncy ball",
-         "a flower that only blooms when someone is kind", "an ice cream that never melts",
-         "a mysterious phone call", "a hammer that can fix anything but one thing", "a sandwich with a secret",
-         "a lucky coin", "a toy sword duel"]
-
-
 def _pick_theme(history):
     import random
-    return random.choice(SEEDS), "park"
+    kinds = ["umbrella", "balloon", "sword", "phone", "cake", "key", "book", "ball", "flower", "pizza",
+             "hammer", "trophy", "icecream", "sandwich", "coin"]
+    used = " ".join(str(h).lower() for h in history[-12:])
+    fresh = [k for k in kinds if k not in used] or kinds
+    return f"{random.choice(fresh)}s are banned in this town", "street"
 
 
 def generate_script(cfg, history):

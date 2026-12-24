@@ -125,12 +125,15 @@ def build_scene(name):
         for x in (-5, 3):
             _box((0.25, 0.25, 4.2), (x, 3.2, 2.1), _srgb((70, 70, 80)), 0.02, bucket=b)   # lamp post
             _box((0.9, 0.5, 0.3), (x + 0.4, 3.2, 4.3), _srgb((255, 240, 170)), 0.05, bucket=b)
-        _box((3.4, 1.7, 1.0), (-1.5, 1.2, 0.7), _srgb((220, 60, 60)), 0.12, bucket=b)    # car
-        _box((1.9, 1.6, 0.8), (-1.3, 1.2, 1.5), _srgb((170, 220, 255)), 0.1, bucket=b)
+        car = [_box((3.4, 1.7, 1.0), (-1.5, 1.2, 0.7), _srgb((220, 60, 60)), 0.12, bucket=b),    # car
+               _box((1.9, 1.6, 0.8), (-1.3, 1.2, 1.5), _srgb((170, 220, 255)), 0.1, bucket=b)]
         for wx in (-2.5, -0.5):
-            _box((0.7, 0.2, 0.7), (wx, 0.3, 0.35), INK, 0.1, bucket=b)
+            car.append(_box((0.7, 0.2, 0.7), (wx, 0.3, 0.35), INK, 0.1, bucket=b))
+        for o in car:
+            o["anim"], o["bx"] = "car", o.location.x
         for cx, cz in ((-6, 13), (3, 15), (9, 12)):
-            _box((4.0, 1.5, 1.2), (cx, 20, cz), _srgb((255, 255, 255)), 0.4, bucket=b)    # clouds
+            c_ = _box((4.0, 1.5, 1.2), (cx, 20, cz), _srgb((255, 255, 255)), 0.4, bucket=b)    # clouds
+            c_["anim"], c_["bx"] = "cloud", cx
         for x in (-6, 7):
             _box((0.5, 0.5, 2.2), (x, 5.5, 1.1), _srgb((110, 75, 40)), 0.03, bucket=b)   # tree
             _box((2.2, 2.2, 1.8), (x, 5.5, 3.1), _srgb((60, 150, 60)), 0.2, bucket=b)
@@ -144,7 +147,8 @@ def build_scene(name):
         _box((2.4, 0.6, 0.15), (4.8, 4.2, 0.8), _srgb((150, 100, 60)), 0.02, bucket=b)      # bench
         _box((2.4, 0.15, 0.7), (4.8, 4.5, 1.2), _srgb((150, 100, 60)), 0.02, bucket=b)
         for cx, cz in ((-6, 13), (3, 15), (9, 12)):
-            _box((4.0, 1.5, 1.2), (cx, 12, cz), _srgb((255, 255, 255)), 0.4, bucket=b)
+            c_ = _box((4.0, 1.5, 1.2), (cx, 12, cz), _srgb((255, 255, 255)), 0.4, bucket=b)
+            c_["anim"], c_["bx"] = "cloud", cx
     elif name == "kitchen":
         _room(b, (235, 225, 205), (250, 235, 195), (240, 215, 170))
         _box((12, 1.4, 1.6), (0, 7.2, 0.8), _srgb((170, 120, 80)), 0.03, bucket=b)          # counter
@@ -497,6 +501,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     # background crowd: extra people standing behind the speakers, reacting (like a real town scene)
     import random
     rnd = random.Random(7)
+    banned = str(script.get("banned", "")).strip().lower()
     n_crowd = int(v.get("crowd", 8))
     crowd = []
     for k in range(n_crowd):
@@ -507,6 +512,9 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                 "accessory": rnd.choice(["none"] * 5 + ["glasses", "hat"])}
         e = Actor(f"extra{k}", look, cx, index=k + 5)
         e.cx, e.cy, e.phase = cx, 3.4 + 2.4 * row, rnd.uniform(0, 6)
+        e.walker = (k % 2 == 0)                       # walkers stroll across; the others stand and react
+        e.dirn, e.speed = rnd.choice((-1, 1)), rnd.uniform(0.9, 1.5)
+        e.set_prop(rnd.choice([x for x in PROP_KINDS if x != banned] + [None] * 6))
         crowd.append(e)
     arrived = {}
     scene_name = "classroom"
@@ -580,9 +588,22 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                     if arrived.get(o.name, False):
                         o.pose(t, False, False, False, o.slot_x, 0.0,
                                -0.25 if o.slot_x < 0 else 0.25)
-            for k, e in enumerate(crowd):       # idle, and cheer / gasp on excited lines
-                cheer = excited and t < speech and (k + li) % 2 == 0
-                e.pose(t + e.phase, cheer, cheer, False, e.cx, e.cy, -0.25 * (1 if e.cx > 0 else -1) * min(1, abs(e.cx) / 3))
+            T = sum(durations[:li]) + t           # global time: drives everything that moves in the background
+            for o in scenes[scene_name]:
+                kind = o.get("anim")
+                if kind == "cloud":
+                    o.location.x = ((o["bx"] + 0.6 * T + 14) % 28) - 14
+                elif kind == "car":
+                    o.location.x = o["bx"] + ((3.2 * T + 16) % 34) - 16
+            gasp = (excited or (banned and spk.cur_prop == banned)) and t < speech
+            for k, e in enumerate(crowd):
+                if e.walker:                       # townspeople walking through the background
+                    x_ = ((e.cx + e.dirn * e.speed * T + 8) % 16) - 8
+                    e.pose(T * 1.0 + e.phase, False, False, True, x_, e.cy, e.dirn * 1.45)
+                else:                              # bystanders react (gasp / cheer) when something happens
+                    cheer = gasp and (k + li) % 4 != 1
+                    e.pose(t + e.phase, cheer, cheer, False, e.cx, e.cy,
+                           -0.25 * (1 if e.cx > 0 else -1) * min(1, abs(e.cx) / 3))
             sc.render.filepath = str(fdir / f"f_{f:04d}.png")
             bpy.ops.render.render(write_still=True)
         if not is_pete:
