@@ -48,6 +48,8 @@ Rules:
 - Invent ONE original, funny, self-contained story with a clear setup, escalation and a twist ending.
 - Put the rule in the top-level "rule" field: max 8 words, like "In this town, you can't finish sentences".
   Mark the single twist line with "twist": true.
+- The story happens in a busy town: a crowd of townspeople stands around and reacts (the picture adds them).
+  Make the topic clear from line 1: ONE weird rule, a problem it causes, escalation, a funny twist.
 - Cast: 3 or 4 characters (never more than 4, and every one of them must speak at least twice) with different names and personalities (e.g. a kid, a strict teacher, a grumpy judge),
   plus the narrator "Pete" who tells the story. Each character has a distinct look.
 - Line 1 is a punchy hook (a weird rule, a shocking situation) said by Pete or a character.

@@ -12,7 +12,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-from pipeline.characters import HAIR, SHIRT, SKIN, normalize
+from pipeline.characters import HAIR, SHIRT, SKIN, STYLES, normalize
 
 SCENES = ["classroom", "courtroom", "street", "office", "home"]
 INK = (0.015, 0.015, 0.02)
@@ -331,6 +331,20 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         actors[c["name"].strip().lower()] = Actor(c["name"], c, slots[i], index=i + 1)
     pete = Actor("Pete", {"skin": "light", "hair": "red", "hair_style": "spiky", "shirt": "white",
                           "accessory": "none"}, 0.0, is_pete=True)
+    # background crowd: extra people standing behind the speakers, reacting (like a real town scene)
+    import random
+    rnd = random.Random(7)
+    n_crowd = int(v.get("crowd", 8))
+    crowd = []
+    for k in range(n_crowd):
+        row = k % 2
+        cx = -6.0 + 12.0 * (k + 0.5) / max(n_crowd, 1) + rnd.uniform(-0.4, 0.4)
+        look = {"skin": rnd.choice(list(SKIN)), "hair": rnd.choice(list(HAIR)),
+                "shirt": rnd.choice(list(SHIRT)), "hair_style": rnd.choice(STYLES),
+                "accessory": rnd.choice(["none"] * 5 + ["glasses", "hat"])}
+        e = Actor(f"extra{k}", look, cx, index=k + 5)
+        e.cx, e.cy, e.phase = cx, 3.4 + 2.4 * row, rnd.uniform(0, 6)
+        crowd.append(e)
     arrived = {}
     scene_name = "classroom"
     clips = []
@@ -356,6 +370,8 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         for a in actors.values():            # visible once they have walked in
             a.set_visible(not is_pete and (a is spk or arrived.get(a.name, False)))
         pete.set_visible(is_pete)
+        for e in crowd:
+            e.set_visible(True)
         first = not is_pete and not arrived.get(spk.name, False)
         other = [a for a in actors.values() if a is not spk]
         fdir = out = workdir / f"r3d_{li}"
@@ -399,6 +415,9 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                     if arrived.get(o.name, False):
                         o.pose(t, False, False, False, o.slot_x, 0.0,
                                -0.25 if o.slot_x < 0 else 0.25)
+            for k, e in enumerate(crowd):       # idle, and cheer / gasp on excited lines
+                cheer = excited and t < speech and (k + li) % 2 == 0
+                e.pose(t + e.phase, cheer, cheer, False, e.cx, e.cy, -0.25 * (1 if e.cx > 0 else -1) * min(1, abs(e.cx) / 3))
             sc.render.filepath = str(fdir / f"f_{f:04d}.png")
             bpy.ops.render.render(write_still=True)
         if not is_pete:
