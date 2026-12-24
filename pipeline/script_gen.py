@@ -43,7 +43,11 @@ Stories already used (do NOT repeat or closely resemble):
 {history}
 
 Rules:
+- Follow this formula: (1) ONE changed rule (a weird rule of the world), (2) a kid's story living under that
+  rule, (3) a TWIST near the end, (4) very short lines so the picture can change every second.
 - Invent ONE original, funny, self-contained story with a clear setup, escalation and a twist ending.
+- Put the rule in the top-level "rule" field: max 8 words, like "In this town, you can't finish sentences".
+  Mark the single twist line with "twist": true.
 - Cast: 2 or 3 characters with different names and personalities (e.g. a kid, a strict teacher, a grumpy judge),
   plus the narrator "Pete" who tells the story. Each character has a distinct look.
 - Line 1 is a punchy hook (a weird rule, a shocking situation) said by Pete or a character.
@@ -62,12 +66,13 @@ Look options (use ONLY these values):
 
 Return ONLY JSON in this shape:
 {{"topic": "short story label",
+ "rule": "In this town, nobody may finish a sentence",
  "title": "YouTube title under 80 chars that teases the joke",
  "description": "2 sentence description with 3 hashtags",
  "characters": [{{"name": "Mia", "gender": "f", "skin": "tan", "hair": "black", "hair_style": "long",
                   "shirt": "purple", "accessory": "none"}}],
  "lines": [{{"speaker": "Mia", "text": "spoken line", "keywords": "stock footage search",
-             "scene": "classroom"}}]}}"""
+             "scene": "classroom", "twist": false}}]}}"""
 
 FAST_FACTS_PROMPT = PROMPT.replace(
     "- Split the narration into 5-8 short lines, one idea per line.",

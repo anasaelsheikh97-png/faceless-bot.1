@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 
 from pipeline.characters import HAIR, SHIRT, SKIN, normalize
 
@@ -152,7 +153,7 @@ def build_scene(name):
     return b
 
 
-SKY = {"classroom": (0.8, 0.9, 1.0), "courtroom": (0.8, 0.85, 0.9), "street": (0.55, 0.78, 1.0),
+SKY = {"classroom": (0.8, 0.9, 1.0), "courtroom": (0.8, 0.85, 0.9), "street": (0.95, 0.80, 0.68),
        "office": (0.85, 0.9, 1.0), "home": (0.9, 0.9, 0.95)}
 
 
@@ -301,15 +302,22 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     SOFT = bool(v.get("render_soft_shadows", False))
     workdir = Path(workdir)
     sc, cam = _setup(rw, rh, samples)
+    sun_obj = [o for o in bpy.data.objects if o.type == 'LIGHT'][0]
 
     # scenes
     scenes = {n: build_scene(n) for n in SCENES}
+
+    shot_len = float(cfg.get('video', {}).get('render_shot_seconds', 1.1))
 
     def show_scene(name):
         for n, objs in scenes.items():
             for o in objs:
                 o.hide_render = n != name
         bg = SKY.get(name, (0.8, 0.9, 1.0))
+        if name == "street":            # warm sunset look outdoors, warm lamp-ish light indoors
+            sun_obj.data.color, sun_obj.data.energy = (1.0, 0.82, 0.62), 4.4
+        else:
+            sun_obj.data.color, sun_obj.data.energy = (1.0, 0.92, 0.80), 4.0
         nodes = sc.world.node_tree.nodes["Background"]
         nodes.inputs[0].default_value = (*bg, 1)
         nodes.inputs[1].default_value = 1.5
@@ -356,16 +364,26 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
             t = f / fps_line
             if time.time() - t_start > hard_limit:
                 raise RuntimeError("3D render is too slow on this machine")
-            # camera: slightly follows the speaker
+            # camera: a new angle every ~1 s (cheap: the total frame count is unchanged)
             p_ = f / max(frames - 1, 1)
             shake = (0.05 * math.sin(37 * t) if (excited and t < speech) else 0.0)
-            if is_pete:
-                cam.location, pitch = (shake, -10.5 + 0.8 * p_, 3.0), 88.5
-            elif li % 2 == 0:             # close-up on the speaker, slow push-in
-                cam.location, pitch = (spk.slot_x * 0.9 + shake, -7.4 + 0.9 * p_, 3.3), 89.5
-            else:                         # wide shot of the scene
-                cam.location, pitch = (spk.slot_x * 0.3 + shake, -10.9 + 0.8 * p_, 3.0), 88.5
-            cam.rotation_euler = (math.radians(pitch), 0, 0)
+            shot = int(t / shot_len)
+            sx = 0.0 if is_pete else spk.slot_x
+            py = -3.2 if is_pete else 0.0
+            k = (li + shot) % 6
+            sp_ = (t % shot_len) / shot_len          # slow push-in inside each shot
+            presets = [
+                ((sx * 0.9, py - 7.4 + 0.6 * sp_, 3.3), (sx, py, 3.3)),          # close front
+                ((sx * 0.3, py - 10.9 + 0.6 * sp_, 3.0), (sx * 0.5, py, 3.0)),   # wide
+                ((sx - 3.2, py - 6.8 + 0.5 * sp_, 2.6), (sx, py, 3.3)),          # side left
+                ((sx * 0.3, py - 10.5 + 0.5 * sp_, 5.4), (sx * 0.4, py, 2.6)),   # high wide
+                ((sx + 3.2, py - 6.8 + 0.5 * sp_, 2.6), (sx, py, 3.3)),          # side right
+                ((sx, py - 6.2 + 0.5 * sp_, 0.9), (sx, py, 3.5)),                # low hero angle
+            ]
+            loc, tgt = presets[k]
+            cam.location = (loc[0] + shake, loc[1], loc[2])
+            d_ = Vector(tgt) - Vector(cam.location)
+            cam.rotation_euler = d_.to_track_quat('-Z', 'Y').to_euler()
             if is_pete:
                 spk.pose(t, t < speech, excited, False, 0.0, -3.2, 0.0)
             else:

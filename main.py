@@ -75,8 +75,23 @@ def make_3d_segments(script, cfg, work):
     audios = synthesize_all(specs, cfg)
     durs = [audio_duration(a) + 0.25 for a in audios]
     clips = render_story(script, durs, work, cfg)
-    return [build_segment(c, a, line["text"], work, i, cfg, plain=True, cap_y="h*0.14")
-            for i, (c, a, line) in enumerate(zip(clips, audios, script["lines"]))]
+    from pipeline.overlays import rule_card, twist_banner
+    rule = str(script.get("rule", "")).strip()
+    tw_i = next((i for i, l in enumerate(script["lines"]) if l.get("twist")), len(script["lines"]) - 1)
+    segs = []
+    for i, (c, a, line) in enumerate(zip(clips, audios, script["lines"])):
+        ov = []
+        try:
+            if i == 0 and rule:
+                ov.append((rule_card(work / "rule.png", rule), 0.15, min(2.4, durs[i] - 0.1), 0.70))
+            if i == tw_i:
+                ov.append((twist_banner(work / "twist.png"), 0.1, min(1.5, durs[i] - 0.1), 0.40))
+        except Exception as e:
+            print("overlay skipped:", e, flush=True)
+            ov = []
+        segs.append(build_segment(c, a, line["text"], work, i, cfg, plain=True, cap_y="h*0.14",
+                                  overlays=ov or None))
+    return segs
 
 
 def main():

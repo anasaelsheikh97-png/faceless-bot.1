@@ -80,7 +80,7 @@ def _caption_filters(text, speech_dur, workdir, idx, w, h, y="h*0.60"):
 
 
 def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=None,
-                  plain=False, cap_y=None):
+                  plain=False, cap_y=None, overlays=None):
     """actor: {"sprites": make_sprites() dict, "slot": "left"|"right"|"center"} for the speaker.
     listener: sprites dict of the character standing silently on the other side, or None."""
     w, h = cfg["video"]["width"], cfg["video"]["height"]
@@ -90,8 +90,11 @@ def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=Non
     px = f"(iw-ow)*t/{dur:.2f}" if idx % 2 == 0 else f"(iw-ow)*(1-t/{dur:.2f})"
     cap_y = cap_y or ("h*0.40" if actor else "h*0.60")
     if plain:   # pre-rendered 3D clip: no pan/grade, just captions
+        # soft bloom (bright areas glow), warm grade, light vignette
         base = (f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps=30,"
-                "eq=contrast=1.05:saturation=1.12,unsharp=5:5:0.7,"
+                "eq=contrast=1.06:saturation=1.15,unsharp=5:5:0.7,"
+                "split[a][b];[b]curves=all='0/0 0.78/0 1/1',gblur=sigma=22[g];"
+                "[a][g]blend=all_mode=screen:all_opacity=0.22,vignette=PI/6,"
                 + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
     else:
       base = (f"[0:v]scale={pw}:{ph}:force_original_aspect_ratio=increase,"
@@ -102,7 +105,17 @@ def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=Non
               + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
     out = workdir / f"seg_{idx}.mp4"
     cmd = ["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip), "-i", str(audio)]
-    if not actor:
+    if overlays:     # [(png, start, end, y_fraction)] pop-in cards (rule card, TWIST banner)
+        parts, last, n = [base + "[bg]"], "bg", 2
+        for png, a, b, yf in overlays:
+            cmd += ["-loop", "1", "-i", str(png)]
+            pop = f"min((t-{a:.2f})/0.18,1)"
+            parts.append(f"[{n}:v]format=rgba,scale=w='{int(w * 0.86)}*(0.6+0.4*{pop})':h=-1:eval=frame[ov{n}]")
+            parts.append(f"[{last}][ov{n}]overlay=x=(W-w)/2:y=H*{yf}-h/2:"
+                         f"enable='between(t,{a:.2f},{b:.2f})'[o{n}]")
+            last, n = f"o{n}", n + 1
+        fc = ";".join(parts) + f";[{last}]null[v]"
+    elif not actor:
         fc = base + "[v]"
     else:
         sp, slot = actor["sprites"], actor["slot"]
