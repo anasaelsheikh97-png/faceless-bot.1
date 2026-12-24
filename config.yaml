@@ -43,3 +43,4 @@ youtube:
 
 # Topics already used are stored here so videos don't repeat
 history_file: "history.json"
+show_rule_card: false   # the white "THE RULE =" box at the start (off: subtitles only)

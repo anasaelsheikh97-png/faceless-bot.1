@@ -82,7 +82,7 @@ def make_3d_segments(script, cfg, work):
     for i, (c, a, line) in enumerate(zip(clips, audios, script["lines"])):
         ov = []
         try:
-            if i == 0 and rule:
+            if i == 0 and rule and cfg.get("show_rule_card", False):
                 ov.append((rule_card(work / "rule.png", rule), 0.15, min(2.4, durs[i] - 0.1), 0.34))
             if i == tw_i:
                 ov.append((twist_banner(work / "twist.png"), 0.1, min(1.5, durs[i] - 0.1), 0.40))
