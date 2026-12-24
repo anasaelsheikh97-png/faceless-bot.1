@@ -32,9 +32,9 @@ Return ONLY JSON in this shape:
  "lines": [{{"text": "narration line", "keywords": "stock footage search"}}]}}"""
 
 
-STORY_PROMPT = """You write viral, funny mini-story scripts for faceless YouTube Shorts
-(animated-cartoon story style with a few characters talking, like "In This Town, It's Illegal to Finish a Sentence").
-Story theme / premise ideas: {niche}
+STORY_PROMPT = """You write engaging mini-story scripts for faceless YouTube Shorts: a 3D toy-block animated
+cartoon where the characters HOLD things and the story is about those things.
+Story seed (inspiration only; ignore it if you have a better idea): {niche}
 Tone: {tone}
 Language: {language}
 Target spoken length: about {seconds} seconds (roughly {words} words total).
@@ -43,41 +43,39 @@ Stories already used (do NOT repeat or closely resemble):
 {history}
 
 Rules:
-- Follow this formula: (1) ONE changed rule (a weird rule of the world), (2) a kid's story living under that
-  rule, (3) a TWIST near the end, (4) very short lines so the picture can change every second.
-- Invent ONE original, funny, self-contained story with a clear setup, escalation and a twist ending.
-- Put the rule in the top-level "rule" field: max 8 words, like "In this town, you can't finish sentences".
-  Mark the single twist line with "twist": true.
-- The story happens in a busy town: a crowd of townspeople stands around and reacts (the picture adds them).
-  Make the topic clear from line 1: ONE weird rule, a problem it causes, escalation, a funny twist.
-- Cast: 3 or 4 characters (never more than 4, and every one of them must speak at least twice) with different names and personalities (e.g. a kid, a strict teacher, a grumpy judge),
-  plus the narrator "Pete" who tells the story. Each character has a distinct look.
-- The first 3 seconds decide everything: line 1 must be a shocking hook of MAX 6 words (a question or an
-  impossible situation) that makes people stay. No greetings, no slow intro.
-- Line 1 is a punchy hook (a weird rule, a shocking situation) said by Pete or a character.
-- Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue:
-  most lines are spoken by a character or by Pete. "speaker" MUST be exactly one of the character names above or "Pete" (never "Everyone", titles or other labels).
+- ANY kind of story is allowed: funny, sweet, adventurous, mysterious, silly, inspiring. No required formula,
+  no forced twist. It just has to be a clear, original story with a beginning, a problem and a satisfying ending.
+- The story is about THINGS: an object is the star (a stubborn umbrella, a birthday cake, a lost key...).
+  Every character holds something that matters to the story.
+- The first 3 seconds decide everything: line 1 is a hook of MAX 6 words (a question or a strange
+  situation) that makes people stay. No greetings, no slow intro.
+- Cast: 2 or 3 characters with different names and personalities, plus the narrator "Pete" who tells the story.
+  Each character has a distinct look and a "holds" item.
+- Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue.
+  "speaker" MUST be exactly one of the character names or "Pete" (never "Everyone" or other labels).
+- A line may add "prop" to hand the speaker a different item from that point on.
+- Allowed items for "holds" / "prop" (use ONLY these): umbrella, balloon, sword, phone, cake, key, book, ball,
+  flower, pizza, hammer, trophy, icecream, sandwich, coin.
 - Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
-- For each line give 2-3 English stock-footage keywords (cartoon / place visuals) AND a "scene":
-  exactly one of classroom, courtroom, street, office, home. Keep the same scene for several lines
-  in a row and change it only when the story moves to a new place.
-- Last line: a short twist or punchline.
+- For each line give 2-3 English stock-footage keywords AND a "scene": exactly one of classroom, courtroom,
+  street, office, home, park, kitchen. Keep the same scene for several lines and change it only when the
+  story moves to a new place.
+- The last line ends the story naturally (a warm, funny or surprising ending, your choice).
 
 Look options (use ONLY these values):
  skin: light, tan, brown, dark | hair: brown, black, red, blonde, gray, blue, white, pink
  hair_style: spiky, cap, long, bun, bald, curly | shirt: red, blue, green, yellow, purple, orange, white, black, pink
  accessory: none, glasses, beard, hat | gender: m or f | age: kid, teen, adult, old
-(the voice is chosen from gender + age: a kid sounds young, a judge or grandpa sounds old)
+(the voice is chosen from gender + age)
 
 Return ONLY JSON in this shape:
 {{"topic": "short story label",
- "rule": "In this town, nobody may finish a sentence",
- "title": "YouTube title under 80 chars that teases the joke",
+ "title": "YouTube title under 80 chars that makes people curious",
  "description": "2 sentence description with 3 hashtags",
  "characters": [{{"name": "Mia", "gender": "f", "skin": "tan", "hair": "black", "hair_style": "long",
-                  "shirt": "purple", "accessory": "none", "age": "kid"}}],
+                  "shirt": "purple", "accessory": "none", "age": "kid", "holds": "umbrella"}}],
  "lines": [{{"speaker": "Mia", "text": "spoken line", "keywords": "stock footage search",
-             "scene": "classroom", "twist": false}}]}}"""
+             "scene": "park"}}]}}"""
 
 FAST_FACTS_PROMPT = PROMPT.replace(
     "- Split the narration into 5-8 short lines, one idea per line.",
@@ -226,25 +224,16 @@ def _ask_anthropic(cfg, prompt):
     return msg.content[0].text
 
 
-THEMES = [  # (theme, best scene) - rotated so consecutive videos never feel the same
-    ("a school where one silly rule changes everything (homework, lunch, recess, pop quiz)", "classroom"),
-    ("a supermarket or shop with a strange rule for customers", "street"),
-    ("an office or boss with an absurd new policy", "office"),
-    ("a family at home where one household rule goes wrong (dinner, chores, bedtime, pets)", "home"),
-    ("a sports day or a game with a ridiculous rule", "street"),
-    ("a kid who is the only one who notices something odd in town", "street"),
-    ("a robot, alien or talking animal that follows human rules too literally", "home"),
-    ("a birthday party / wedding / holiday where a tradition backfires", "home"),
-    ("a town mayor who bans or invents something silly", "street"),
-    ("a courtroom case about a tiny silly crime (use sparingly)", "courtroom"),
-]
+SEEDS = ["a stubborn umbrella", "a birthday cake nobody wants to cut", "a lost golden key", "a talking balloon",
+         "a trophy that keeps changing hands", "a magic pizza", "a book that writes itself", "a very bouncy ball",
+         "a flower that only blooms when someone is kind", "an ice cream that never melts",
+         "a mysterious phone call", "a hammer that can fix anything but one thing", "a sandwich with a secret",
+         "a lucky coin", "a toy sword duel"]
 
 
 def _pick_theme(history):
     import random
-    last = history[-1] if history else ""
-    pool = [t for t in THEMES if t[0] not in str(last)] or THEMES
-    return random.choice(pool)
+    return random.choice(SEEDS), "park"
 
 
 def generate_script(cfg, history):
@@ -252,9 +241,8 @@ def generate_script(cfg, history):
     style = cfg.get("style", "facts")
     template = {"story": STORY_PROMPT, "facts": FAST_FACTS_PROMPT}.get(style, FAST_FACTS_PROMPT)
     theme, scene = _pick_theme(history)
-    niche = (f"TODAY'S THEME (use it): {theme}. Main scene: {scene}. Make the story clearly DIFFERENT from "
-             f"the stories already used: new characters, new rule, new setting, new twist. Do not reuse "
-             f"'whisper', 'shout', 'illegal words' or town-law ideas. General flavour: {cfg['niche']}")
+    niche = (f"{theme}. (Any other story is welcome too.) Make it clearly DIFFERENT from the stories "
+             f"already used. General flavour: {cfg['niche']}")
     prompt = template.format(
         niche=niche, tone=cfg["tone"], language=cfg["language"],
         seconds=cfg["video"]["target_seconds"], words=words,

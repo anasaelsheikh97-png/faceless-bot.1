@@ -14,7 +14,7 @@ from mathutils import Vector
 
 from pipeline.characters import HAIR, SHIRT, SKIN, STYLES, normalize
 
-SCENES = ["classroom", "courtroom", "street", "office", "home"]
+SCENES = ["classroom", "courtroom", "street", "office", "home", "park", "kitchen"]
 INK = (0.015, 0.015, 0.02)
 SOFT = False   # set from cfg in render_story
 _mats = {}
@@ -124,6 +124,26 @@ def build_scene(name):
         for x in (-6, 7):
             _box((0.5, 0.5, 2.2), (x, 5.5, 1.1), _srgb((110, 75, 40)), 0.03, bucket=b)   # tree
             _box((2.2, 2.2, 1.8), (x, 5.5, 3.1), _srgb((60, 150, 60)), 0.2, bucket=b)
+    elif name == "park":
+        _box((60, 60, 0.2), (0, 6, -0.1), _srgb((105, 180, 85)), 0, bucket=b)
+        _box((60, 0.3, 30), (0, 14, 14), _srgb((150, 205, 245)), 0, bucket=b).visible_shadow = False
+        _box((3.2, 40, 0.06), (0, 5, 0.02), _srgb((214, 190, 140)), 0, bucket=b)            # path
+        for x, y in ((-7, 6), (-3.5, 9), (5, 7), (8.5, 10), (-9.5, 11)):
+            _box((0.6, 0.6, 2.4), (x, y, 1.2), _srgb((110, 75, 40)), 0.03, bucket=b)
+            _box((2.6, 2.6, 2.2), (x, y, 3.4), _srgb((55, 150, 70)), 0.25, bucket=b)
+        _box((2.4, 0.6, 0.15), (4.8, 4.2, 0.8), _srgb((150, 100, 60)), 0.02, bucket=b)      # bench
+        _box((2.4, 0.15, 0.7), (4.8, 4.5, 1.2), _srgb((150, 100, 60)), 0.02, bucket=b)
+        for cx, cz in ((-6, 13), (3, 15), (9, 12)):
+            _box((4.0, 1.5, 1.2), (cx, 12, cz), _srgb((255, 255, 255)), 0.4, bucket=b)
+    elif name == "kitchen":
+        _room(b, (235, 225, 205), (250, 235, 195), (240, 215, 170))
+        _box((12, 1.4, 1.6), (0, 7.2, 0.8), _srgb((170, 120, 80)), 0.03, bucket=b)          # counter
+        _box((12, 1.5, 0.12), (0, 7.2, 1.65), _srgb((235, 235, 240)), 0.02, bucket=b)
+        _box((1.8, 1.4, 4.2), (-7.5, 7.0, 2.1), _srgb((225, 230, 240)), 0.06, bucket=b)    # fridge
+        _box((3.2, 0.5, 1.2), (3.0, 7.55, 4.2), _srgb((200, 150, 100)), 0.03, bucket=b)    # shelf cabinet
+        _box((2.2, 1.6, 0.18), (4.0, 3.6, 1.55), _srgb((200, 110, 80)), 0.02, bucket=b)    # table
+        for lx in (3.1, 4.9):
+            _box((0.15, 0.15, 1.5), (lx, 3.6, 0.75), _srgb((120, 80, 50)), 0.01, bucket=b)
     elif name == "office":
         _room(b, (150, 150, 160), (225, 230, 240), (210, 215, 230))
         _box((3.4, 1.4, 0.18), (0, 6.2, 1.5), _srgb((190, 150, 100)), 0.03, bucket=b)   # desk
@@ -154,7 +174,90 @@ def build_scene(name):
 
 
 SKY = {"classroom": (0.8, 0.9, 1.0), "courtroom": (0.8, 0.85, 0.9), "street": (0.95, 0.80, 0.68),
-       "office": (0.85, 0.9, 1.0), "home": (0.9, 0.9, 0.95)}
+       "office": (0.85, 0.9, 1.0), "home": (0.9, 0.9, 0.95),
+       "park": (0.6, 0.8, 1.0), "kitchen": (0.95, 0.9, 0.8)}
+
+
+# ---------------------------------------------------------------- props people hold
+def _ball(r, loc, color, parent, bucket):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=14, ring_count=8, location=loc)
+    o = bpy.context.object
+    bpy.ops.object.shade_smooth()
+    o.data.materials.append(_mat(color))
+    o.parent = parent
+    bucket.append(o)
+    return o
+
+
+def _c(rgb):
+    return _srgb(rgb)
+
+
+def build_prop(kind, parent, bucket):
+    """Upright item centred on the hand (z up). Everything is built from boxes/spheres."""
+    B = lambda size, loc, col, bev=0.03: _box(size, loc, _c(col), bev, parent, bucket)
+    if kind == "umbrella":
+        B((0.08, 0.08, 1.7), (0, 0, 0.5), (60, 40, 30), 0.01)
+        B((1.9, 1.9, 0.18), (0, 0, 1.45), (225, 60, 70), 0.12)
+        B((1.1, 1.1, 0.2), (0, 0, 1.62), (235, 80, 90), 0.1)
+    elif kind == "balloon":
+        B((0.03, 0.03, 1.2), (0, 0, 0.6), (240, 240, 240), 0.0)
+        _ball(0.65, (0, 0, 1.65), _c((235, 60, 90)), parent, bucket)
+    elif kind == "sword":
+        B((0.14, 0.05, 1.9), (0, 0, 1.0), (205, 210, 225), 0.01)
+        B((0.7, 0.12, 0.12), (0, 0, 0.1), (200, 160, 50), 0.02)
+        B((0.12, 0.12, 0.4), (0, 0, -0.15), (110, 60, 40), 0.02)
+    elif kind == "phone":
+        B((0.55, 0.08, 0.95), (0, 0, 0.3), (30, 30, 36), 0.04)
+        B((0.45, 0.02, 0.8), (0, -0.05, 0.3), (90, 190, 255), 0.01)
+    elif kind == "cake":
+        B((1.2, 1.2, 0.1), (0, 0, 0.0), (235, 235, 240), 0.02)
+        B((0.95, 0.95, 0.5), (0, 0, 0.3), (245, 150, 180), 0.06)
+        B((0.7, 0.7, 0.25), (0, 0, 0.7), (255, 245, 240), 0.05)
+        B((0.07, 0.07, 0.35), (0, 0, 1.0), (255, 220, 70), 0.01)
+    elif kind == "key":
+        _ball(0.28, (0, 0, 0.75), _c((240, 200, 60)), parent, bucket)
+        B((0.1, 0.06, 0.9), (0, 0, 0.1), (240, 200, 60), 0.01)
+        B((0.3, 0.06, 0.12), (0.15, 0, -0.2), (240, 200, 60), 0.01)
+    elif kind == "book":
+        B((0.85, 0.28, 1.1), (0, 0, 0.4), (70, 110, 220), 0.04)
+        B((0.75, 0.3, 1.0), (0.02, 0.0, 0.4), (250, 245, 230), 0.02)
+    elif kind == "ball":
+        _ball(0.55, (0, 0, 0.5), _c((250, 130, 40)), parent, bucket)
+    elif kind == "flower":
+        B((0.06, 0.06, 1.2), (0, 0, 0.5), (60, 150, 60), 0.0)
+        _ball(0.32, (0, 0, 1.2), _c((250, 110, 170)), parent, bucket)
+        _ball(0.14, (0, -0.2, 1.2), _c((255, 220, 70)), parent, bucket)
+    elif kind == "pizza":
+        B((1.3, 1.3, 0.12), (0, 0, 0.3), (230, 180, 100), 0.04)
+        B((1.1, 1.1, 0.06), (0, 0, 0.38), (215, 70, 50), 0.02)
+        for x, y in ((-0.3, 0.2), (0.3, -0.2), (0.2, 0.35)):
+            B((0.22, 0.22, 0.05), (x, y, 0.43), (150, 40, 40), 0.03)
+    elif kind == "hammer":
+        B((0.12, 0.12, 1.5), (0, 0, 0.5), (130, 85, 50), 0.02)
+        B((0.9, 0.4, 0.4), (0, 0, 1.35), (130, 135, 150), 0.04)
+    elif kind == "trophy":
+        B((0.7, 0.7, 0.18), (0, 0, 0.1), (60, 50, 50), 0.02)
+        B((0.14, 0.14, 0.6), (0, 0, 0.5), (245, 200, 60), 0.02)
+        B((0.8, 0.8, 0.6), (0, 0, 1.05), (250, 205, 60), 0.1)
+    elif kind == "icecream":
+        B((0.45, 0.45, 0.8), (0, 0, 0.1), (225, 170, 100), 0.04)
+        _ball(0.42, (0, 0, 0.75), _c((250, 160, 200)), parent, bucket)
+        _ball(0.32, (0, 0, 1.15), _c((250, 245, 235)), parent, bucket)
+    elif kind == "sandwich":
+        B((1.1, 0.7, 0.2), (0, 0, 0.1), (230, 190, 120), 0.07)
+        B((1.0, 0.65, 0.12), (0, 0, 0.27), (90, 190, 80), 0.02)
+        B((1.0, 0.65, 0.12), (0, 0, 0.38), (225, 90, 70), 0.02)
+        B((1.1, 0.7, 0.2), (0, 0, 0.55), (230, 190, 120), 0.07)
+    elif kind == "coin":
+        B((0.9, 0.12, 0.9), (0, 0, 0.4), (250, 205, 60), 0.12)
+    else:
+        return False
+    return True
+
+
+PROP_KINDS = ["umbrella", "balloon", "sword", "phone", "cake", "key", "book", "ball", "flower",
+              "pizza", "hammer", "trophy", "icecream", "sandwich", "coin"]
 
 
 # ---------------------------------------------------------------- characters
@@ -171,6 +274,9 @@ class Actor:
         self.hipR = _empty((0.26, 0, 1.1), self.root)
         self.shL = _empty((-0.75, 0, 2.1), self.root)
         self.shR = _empty((0.75, 0, 2.1), self.root)
+        self.hand = _empty((0, -0.05, -0.95), self.shR)      # held items live here (kept upright in pose())
+        self.hand.scale = (1.25, 1.25, 1.25)
+        self.props, self.cur_prop = {}, None
         self.neck = _empty((0, 0, 2.1), self.root)
         _box((1.0, 0.5, 1.0), (0, 0, 1.6), shirt, 0.04, self.root, self.objs)
         _box((0.48, 0.5, 1.1), (0, 0, -0.55), pants, 0.04, self.hipL, self.objs)
@@ -226,10 +332,27 @@ class Actor:
             _box((1.2, 1.2, 0.08), (0, 0, 0.92), INK, 0.02, n, o)
             _box((0.7, 0.7, 0.6), (0, 0, 1.22), INK, 0.03, n, o)
 
+    def set_prop(self, kind):
+        kind = str(kind or "").strip().lower()
+        if kind not in PROP_KINDS:
+            kind = None
+        if kind and kind not in self.props:
+            bucket = []
+            build_prop(kind, self.hand, bucket)
+            self.props[kind] = bucket
+        self.cur_prop = kind
+        self._vis = getattr(self, "_vis", False)
+        self.set_visible(self._vis)
+
     def set_visible(self, vis):
+        self._vis = vis
         for o in self.objs:
             o.hide_render = not vis
             o.hide_viewport = not vis
+        for k, bucket in self.props.items():
+            for o in bucket:
+                o.hide_render = not (vis and k == self.cur_prop)
+                o.hide_viewport = o.hide_render
 
     def pose(self, t, speaking, excited, walking, x, y, yaw):
         r = self.root
@@ -240,10 +363,13 @@ class Actor:
         self.hipL.rotation_euler = (swing if walking else 0, 0, 0)
         self.hipR.rotation_euler = (-swing if walking else 0, 0, 0)
         self.shL.rotation_euler = (-swing, 0, 0.12)
-        if excited and speaking:
+        if excited and speaking and not self.cur_prop:
             self.shR.rotation_euler = (0, -2.5 + 0.3 * math.sin(12 * t), 0)
+        elif self.cur_prop:
+            self.shR.rotation_euler = (-1.0 + 0.06 * math.sin(3 * t), 0, -0.12)
         else:
             self.shR.rotation_euler = (swing, 0, -0.12)
+        self.hand.rotation_euler = (-self.shR.rotation_euler[0], 0, 0)
         self.neck.rotation_euler = (0.08 * math.sin(7 * t) if speaking else 0.02 * math.sin(2 * t), 0, 0)
         open_ = speaking and int(t * 7) % 2 == 0
         self.mouth_open.hide_render = not open_
@@ -329,6 +455,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     actors = {}
     for i, c in enumerate(chars):
         actors[c["name"].strip().lower()] = Actor(c["name"], c, slots[i], index=i + 1)
+        actors[c["name"].strip().lower()].set_prop(c.get("holds"))
     pete = Actor("Pete", {"skin": "light", "hair": "red", "hair_style": "spiky", "shirt": "white",
                           "accessory": "none"}, 0.0, is_pete=True)
     # background crowd: extra people standing behind the speakers, reacting (like a real town scene)
@@ -367,6 +494,8 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                 sc.cycles.samples = max(2, sc.cycles.samples - 1)
         frames = max(2, int(math.ceil(dur * fps_line)))
         spk = pete if is_pete else actors[who]
+        if line.get("prop"):                       # a line can hand the speaker a new item
+            spk.set_prop(line.get("prop"))
         for a in actors.values():            # visible once they have walked in
             a.set_visible(not is_pete and (a is spk or arrived.get(a.name, False)))
         pete.set_visible(is_pete)

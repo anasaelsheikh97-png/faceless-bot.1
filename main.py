@@ -124,7 +124,7 @@ def make_3d_segments(script, cfg, work):
         try:
             if i == 0 and rule and cfg.get("show_rule_card", False):
                 ov.append((rule_card(work / "rule.png", rule), 0.15, min(2.4, durs[i] - 0.1), 0.34))
-            if i == tw_i:
+            if i == tw_i and cfg.get("show_twist_banner", False):
                 ov.append((twist_banner(work / "twist.png"), 0.1, min(1.5, durs[i] - 0.1), 0.40))
         except Exception as e:
             print("overlay skipped:", e, flush=True)
