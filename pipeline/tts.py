@@ -72,22 +72,35 @@ KOKORO_MAP = {"Puck": "am_puck", "Charon": "am_onyx", "Fenrir": "am_fenrir", "Or
               "Iapetus": "bm_george", "Algenib": "am_adam", "Umbriel": "bm_daniel",
               "Kore": "af_kore", "Aoede": "af_aoede", "Leda": "bf_emma", "Zephyr": "af_sky",
               "Callirrhoe": "af_nova", "Autonoe": "bf_isabella"}
-_kpipes = {}
+_kmodel = {}
+_KREL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+
+
+def _kokoro_load():
+    """kokoro-onnx (light, no spaCy/torch): downloads the model once into ~/.cache/kokoro."""
+    if "k" in _kmodel:
+        return _kmodel["k"]
+    import urllib.request
+    from kokoro_onnx import Kokoro
+    d = os.path.expanduser("~/.cache/kokoro")
+    os.makedirs(d, exist_ok=True)
+    files = []
+    for name in ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin"):
+        path = os.path.join(d, name)
+        if not os.path.exists(path) or os.path.getsize(path) < 1_000_000:
+            urllib.request.urlretrieve(_KREL + name, path)
+        files.append(path)
+    _kmodel["k"] = Kokoro(*files)
+    return _kmodel["k"]
 
 
 def _kokoro(text, out_path, cfg, voice=None):
-    import numpy as np
     import soundfile as sf
-    from kokoro import KPipeline
     kv = KOKORO_MAP.get(voice or "", "af_heart")
-    lang = kv[0]                       # 'a' American, 'b' British
-    if lang not in _kpipes:
-        _kpipes[lang] = KPipeline(lang_code=lang)
-    chunks = [a for _, _, a in _kpipes[lang](text, voice=kv, speed=1.0) if a is not None]
-    if not chunks:
-        raise RuntimeError("kokoro produced no audio")
+    k = _kokoro_load()
+    samples, sr = k.create(text, voice=kv, speed=1.0, lang="en-gb" if kv[0] == "b" else "en-us")
     wav = str(out_path) + ".wav"
-    sf.write(wav, np.concatenate([np.asarray(c) for c in chunks]), 24000)
+    sf.write(wav, samples, sr)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, str(out_path)], check=True)
     os.remove(wav)
 

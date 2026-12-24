@@ -20,12 +20,10 @@ jobs:
       - name: Cache voice model
         uses: actions/cache@v4
         with:
-          path: ~/.cache/huggingface
-          key: kokoro-voice-model
+          path: ~/.cache/kokoro
+          key: kokoro-onnx-v1
       - name: Install Kokoro voices (free local TTS; falls back to other voices if it fails)
-        run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu || true
-          pip install kokoro soundfile || echo "kokoro not installed, other voices will be used"
+        run: pip install kokoro-onnx soundfile || echo "kokoro not installed, other voices will be used"
       - name: Install Blender module for the 3D look (falls back to 2D if it fails)
         run: pip install bpy || echo "bpy not installed, 2D look will be used"
       - run: python main.py
