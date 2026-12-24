@@ -52,6 +52,8 @@ Rules:
   Make the topic clear from line 1: ONE weird rule, a problem it causes, escalation, a funny twist.
 - Cast: 3 or 4 characters (never more than 4, and every one of them must speak at least twice) with different names and personalities (e.g. a kid, a strict teacher, a grumpy judge),
   plus the narrator "Pete" who tells the story. Each character has a distinct look.
+- The first 3 seconds decide everything: line 1 must be a shocking hook of MAX 6 words (a question or an
+  impossible situation) that makes people stay. No greetings, no slow intro.
 - Line 1 is a punchy hook (a weird rule, a shocking situation) said by Pete or a character.
 - Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue:
   most lines are spoken by a character or by Pete. "speaker" MUST be exactly one of the character names above or "Pete" (never "Everyone", titles or other labels).

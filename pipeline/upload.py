@@ -49,3 +49,14 @@ def upload(video_path, title, description, cfg):
     while resp is None:
         _, resp = req.next_chunk()
     return resp["id"]
+
+
+def set_thumbnail(video_id, image_path):
+    """Needs a verified channel; failures are non-fatal."""
+    try:
+        yt = build("youtube", "v3", credentials=_credentials())
+        yt.thumbnails().set(videoId=video_id,
+                            media_body=MediaFileUpload(str(image_path), mimetype="image/jpeg")).execute()
+        print("Thumbnail set.")
+    except Exception as e:
+        print("Thumbnail not set (channel may need phone verification):", str(e)[:200])

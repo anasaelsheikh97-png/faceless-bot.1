@@ -190,6 +190,14 @@ def main():
     if not args.dry_run:
         vid = upload(final, script["title"], script["description"], cfg)
         print("Uploaded: https://youtube.com/shorts/" + vid)
+        try:
+            from pipeline.thumbnail import make as make_thumb
+            from pipeline.upload import set_thumbnail
+            raw = work / "clip3d_1.mp4"
+            if raw.exists():
+                set_thumbnail(vid, make_thumb(raw, script["title"], work / "thumb.jpg"))
+        except Exception as e:
+            print("Thumbnail skipped:", e)
 
     history.append(script["topic"])
     hist_path.write_text(json.dumps(history, indent=2))
