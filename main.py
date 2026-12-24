@@ -89,7 +89,7 @@ def _voices(script):
     out = {"pete": ("Puck|1.0|1.0", 1.0)}
     chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
     used = {"Puck"}
-    for c in [c for c in chars if c["name"].strip().lower() != "pete"][:3]:
+    for c in [c for c in chars if c["name"].strip().lower() != "pete"][:4]:
         fem = str(c.get("gender", "m")).lower().startswith("f")
         age = str(c.get("age", "adult")).lower()
         age = age if age in AGE_TUNE else "adult"

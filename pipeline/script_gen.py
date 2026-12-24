@@ -48,7 +48,7 @@ Rules:
 - Invent ONE original, funny, self-contained story with a clear setup, escalation and a twist ending.
 - Put the rule in the top-level "rule" field: max 8 words, like "In this town, you can't finish sentences".
   Mark the single twist line with "twist": true.
-- Cast: 2 or 3 characters with different names and personalities (e.g. a kid, a strict teacher, a grumpy judge),
+- Cast: 3 or 4 characters (never more than 4, and every one of them must speak at least twice) with different names and personalities (e.g. a kid, a strict teacher, a grumpy judge),
   plus the narrator "Pete" who tells the story. Each character has a distinct look.
 - Line 1 is a punchy hook (a weird rule, a shocking situation) said by Pete or a character.
 - Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue:

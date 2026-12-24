@@ -317,15 +317,15 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         if name == "street":            # warm sunset look outdoors, warm lamp-ish light indoors
             sun_obj.data.color, sun_obj.data.energy = (1.0, 0.82, 0.62), 4.4
         else:
-            sun_obj.data.color, sun_obj.data.energy = (1.0, 0.92, 0.80), 4.0
+            sun_obj.data.color, sun_obj.data.energy = (1.0, 0.97, 0.93), 4.0
         nodes = sc.world.node_tree.nodes["Background"]
         nodes.inputs[0].default_value = (*bg, 1)
         nodes.inputs[1].default_value = 1.5
 
     # cast
     chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
-    chars = [c for c in chars if c["name"].strip().lower() != "pete"][:3]
-    slots = {1: [0.0], 2: [-1.7, 1.7], 3: [-2.5, 0.0, 2.5]}.get(len(chars), [])
+    chars = [c for c in chars if c["name"].strip().lower() != "pete"][:4]
+    slots = {1: [0.0], 2: [-1.7, 1.7], 3: [-2.5, 0.0, 2.5], 4: [-3.8, -1.3, 1.3, 3.8]}.get(len(chars), [])
     actors = {}
     for i, c in enumerate(chars):
         actors[c["name"].strip().lower()] = Actor(c["name"], c, slots[i], index=i + 1)
