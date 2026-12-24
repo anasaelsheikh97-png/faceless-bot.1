@@ -40,4 +40,4 @@ jobs:
       - name: Save topic history
         run: |
           git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
-          git add history.json && git commit -m "Update history" && git push || true
+          git add history.json variants.json && git commit -m "Update history" && git push || true

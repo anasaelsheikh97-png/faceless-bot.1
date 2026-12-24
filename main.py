@@ -86,6 +86,8 @@ AGE_TUNE = {"kid": (1.06, 1.16), "teen": (1.04, 1.07), "adult": (1.0, 1.0), "old
 def _voices(script):
     """speaker name (lower) -> (voice string, fallback pitch). The voice string is
     'Name|speed|pitch' (age tuning for Kokoro; other providers use only the name)."""
+    if "_voice_map" in script:          # decided once per video (the pools are shuffled)
+        return script["_voice_map"]
     out = {"pete": ("Puck|1.0|1.0", 1.0)}
     chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
     used = {"Puck"}
@@ -96,11 +98,16 @@ def _voices(script):
         pool = ({"kid": KID_F, "teen": KID_F, "adult": ADULT_F, "old": OLD_F} if fem else
                 {"kid": KID_M, "teen": KID_M, "adult": ADULT_M, "old": OLD_M})[age]
         pool = pool + (FEMALE_VOICES if fem else MALE_VOICES)
+        import random
+        head = pool[:len(pool) - len(FEMALE_VOICES if fem else MALE_VOICES)]
+        random.shuffle(head)           # vary which voice each kind of character gets, video to video
+        pool = head + pool[len(head):]
         name = next((v for v in pool if v not in used), pool[0])
         used.add(name)
         spd, pit = AGE_TUNE[age]
         base = (1.14 if fem else 0.90)
         out[c["name"].strip().lower()] = (f"{name}|{spd}|{pit}", base * (pit if age != "adult" else 1.0))
+    script["_voice_map"] = out
     return out
 
 
@@ -201,6 +208,17 @@ def main():
 
     history.append(script["topic"])
     hist_path.write_text(json.dumps(history, indent=2))
+    try:     # log which look/voices each video used, so views can be compared with the design later
+        from pipeline import render3d
+        vp = Path("variants.json")
+        log = json.loads(vp.read_text()) if vp.exists() else []
+        log.append({"date": stamp, "video": vid if not args.dry_run else None, "topic": script["topic"],
+                    "backdrop": render3d.PLAIN["idx"], "voices": {k: v[0] for k, v in _voices(script).items()},
+                    "characters": [{k: c.get(k) for k in ("name", "age", "gender", "holds")}
+                                   for c in script.get("characters", []) if isinstance(c, dict)]})
+        vp.write_text(json.dumps(log, indent=1))
+    except Exception as e:
+        print("variant log skipped:", e)
 
 
 if __name__ == "__main__":
