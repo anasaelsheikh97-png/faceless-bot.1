@@ -49,6 +49,26 @@ def _speaker(line, cast):
     return cast.get(name) or cast["pete"]
 
 
+MIA = {"name": "Mia", "gender": "f", "age": "kid", "skin": "tan", "hair": "black",
+       "hair_style": "long", "shirt": "purple", "accessory": "none"}
+
+
+def ensure_series_cast(script):
+    """Mia is the recurring main character of the channel: always present with the same look."""
+    chars = [c for c in script.get("characters", []) if isinstance(c, dict)]
+    mia = next((c for c in chars if str(c.get("name", "")).strip().lower() == "mia"), None)
+    if mia is None:
+        mia = dict(MIA)
+        chars.insert(0, mia)
+    else:
+        holds = mia.get("holds")
+        mia.update(MIA)
+        if holds:
+            mia["holds"] = holds
+    script["characters"] = chars[:4]
+    return script
+
+
 def canonical_speakers(script):
     """Make every line's speaker exactly 'Pete' or a cast name, so a character never gets Pete's
     voice/picture by mistake ('Judge Brown' -> 'Judge', 'Everyone' -> the previous speaker)."""
@@ -153,6 +173,7 @@ def main():
 
     script = generate_script(cfg, history)
     if cfg.get("style") == "story":
+        ensure_series_cast(script)
         canonical_speakers(script)
     print("Topic:", script["topic"])
 

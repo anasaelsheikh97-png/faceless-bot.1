@@ -537,7 +537,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         pete.set_visible(is_pete)
         for e in crowd:
             e.set_visible(True)
-        first = not is_pete and not arrived.get(spk.name, False)
+        first = not is_pete and not arrived.get(spk.name, False) and li > 0   # line 1 starts in frame (no walk-in)
         other = [a for a in actors.values() if a is not spk]
         fdir = out = workdir / f"r3d_{li}"
         fdir.mkdir(exist_ok=True)

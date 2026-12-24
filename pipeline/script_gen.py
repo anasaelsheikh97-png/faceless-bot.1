@@ -48,7 +48,11 @@ Rules:
 - The story is about THINGS: an object is the star (a stubborn umbrella, a birthday cake, a lost key...).
   Every character holds something that matters to the story.
 - The first 3 seconds decide everything: line 1 is a hook of MAX 6 words (a question or a strange
-  situation) that makes people stay. No greetings, no slow intro.
+  situation) said by a CHARACTER (not Pete) who is holding the star object. No greetings, no slow intro.
+- The video must LOOP: the last line flows back into line 1 (echo its words or finish its thought), so when
+  the Short restarts it feels like one continuous story.
+- Recurring series: the main character is ALWAYS Mia (a kid girl, gender f, age kid, skin tan, hair black,
+  hair_style long, shirt purple). Keep that exact look. Add 1 or 2 other characters that fit today's story.
 - Cast: 2 or 3 characters with different names and personalities, plus the narrator "Pete" who tells the story.
   Each character has a distinct look and a "holds" item.
 - Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue.
