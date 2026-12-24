@@ -10,10 +10,12 @@ tone: "funny, expressive, fast-paced, dramatic twist"
 language: "English"
 
 video:
-  render_width: 576         # 3D render size (upscaled to 1080x1920)
-  render_height: 1024
-  render_fps: 12            # 3D frames per second (duplicated to 30)
-  render_samples: 6         # 3D quality: higher = nicer but slower
+  render_width: 540         # 3D render size (upscaled to 1080x1920)
+  render_height: 960
+  render_fps: 10            # 3D frames per second (duplicated to 30)
+  render_budget_min: 40     # the 3D render adapts (fewer frames/quality) to finish in about this long
+  render_hard_limit_min: 95 # if still not done by then, fall back to the fast 2D look
+  render_samples: 4         # 3D quality: higher = nicer but slower
   lines: 12                 # more lines = faster cuts (about 2-3 seconds each)
   target_seconds: 30        # Shorts must be under 60s
   width: 1080

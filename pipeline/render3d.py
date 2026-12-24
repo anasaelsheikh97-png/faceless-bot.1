@@ -15,6 +15,7 @@ from pipeline.characters import HAIR, SHIRT, SKIN, normalize
 
 SCENES = ["classroom", "courtroom", "street", "office", "home"]
 INK = (0.015, 0.015, 0.02)
+SOFT = False   # set from cfg in render_story
 _mats = {}
 
 
@@ -260,6 +261,7 @@ class Actor:
 # ---------------------------------------------------------------- engine
 def _setup(width, height, samples):
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    _mats.clear()
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     c = sc.cycles
@@ -278,7 +280,7 @@ def _setup(width, height, samples):
     sun = bpy.context.object
     sun.data.energy = 4.0
     sun.data.color = (1.0, 0.95, 0.86)
-    sun.data.angle = math.radians(7)      # soft shadows
+    sun.data.angle = math.radians(7 if SOFT else 0.5)      # soft shadows cost a lot of render time
     sun.rotation_euler = (math.radians(52), math.radians(10), math.radians(30))
     sc.world = bpy.data.worlds.new("w")
     sc.world.use_nodes = True
@@ -289,9 +291,14 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     """Renders one mp4 per script line. durations: seconds per line (audio length + pause).
     Returns a list of clip paths (silent, 1080x1920, 30fps)."""
     v = cfg["video"]
-    rw, rh = int(v.get("render_width", 576)), int(v.get("render_height", 1024))
-    fps = int(v.get("render_fps", 12))
-    samples = int(v.get("render_samples", 6))
+    rw, rh = int(v.get("render_width", 540)), int(v.get("render_height", 960))
+    fps = int(v.get("render_fps", 10))
+    samples = int(v.get("render_samples", 4))
+    budget = float(v.get("render_budget_min", 40)) * 60       # aim to finish rendering within this
+    hard_limit = float(v.get("render_hard_limit_min", 95)) * 60  # beyond this: give up (2D fallback)
+    t_start, spf = time.time(), None
+    global SOFT
+    SOFT = bool(v.get("render_soft_shadows", False))
     workdir = Path(workdir)
     sc, cam = _setup(rw, rh, samples)
 
@@ -329,7 +336,14 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         text = line["text"].strip()
         excited = text.endswith(("!", "?"))
         speech = max(0.4, dur - 0.25)
-        frames = max(2, int(math.ceil(dur * fps)))
+        fps_line = fps
+        if spf:                       # adapt to the runner's real speed so the whole render fits the budget
+            left_s = sum(durations[li:])
+            can = max(0.0, budget - (time.time() - t_start)) / spf     # frames we can still afford
+            fps_line = int(max(5, min(fps, round(can / max(left_s, 0.1)))))
+            if can / max(left_s, 0.1) < 5 and sc.cycles.samples > 2:   # even 5 fps is too slow: lower quality
+                sc.cycles.samples = max(2, sc.cycles.samples - 1)
+        frames = max(2, int(math.ceil(dur * fps_line)))
         spk = pete if is_pete else actors[who]
         for a in actors.values():            # visible once they have walked in
             a.set_visible(not is_pete and (a is spk or arrived.get(a.name, False)))
@@ -339,7 +353,9 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         fdir = out = workdir / f"r3d_{li}"
         fdir.mkdir(exist_ok=True)
         for f in range(frames):
-            t = f / fps
+            t = f / fps_line
+            if time.time() - t_start > hard_limit:
+                raise RuntimeError("3D render is too slow on this machine")
             # camera: slightly follows the speaker
             p_ = f / max(frames - 1, 1)
             shake = (0.05 * math.sin(37 * t) if (excited and t < speech) else 0.0)
@@ -369,13 +385,16 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
             bpy.ops.render.render(write_still=True)
         if not is_pete:
             arrived[spk.name] = True
+        spf_now = (time.time() - t0) / frames
+        spf = spf_now if spf is None else 0.5 * spf + 0.5 * spf_now
         mp4 = workdir / f"clip3d_{li}.mp4"
         w, h = v["width"], v["height"]
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps),
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps_line),
                         "-i", str(fdir / "f_%04d.png"), "-vf",
                         f"scale={w}:{h}:flags=lanczos,fps=30", "-c:v", "libx264",
                         "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "18", str(mp4)],
                        check=True)
-        print(f"3D line {li + 1}/{len(durations)}: {frames} frames in {time.time() - t0:.0f}s", flush=True)
+        print(f"3D line {li + 1}/{len(durations)}: {frames} frames at {fps_line} fps, {spf_now:.1f}s/frame, "
+              f"{(time.time() - t_start) / 60:.0f} min elapsed", flush=True)
         clips.append(mp4)
     return clips
