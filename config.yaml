@@ -46,3 +46,4 @@ youtube:
 history_file: "history.json"
 show_rule_card: false   # the white "THE RULE =" box at the start (off: subtitles only)
 show_twist_banner: false   # no forced twist banner: stories end naturally
+plain_background: true    # clean one-colour studio backdrop (false = the old rooms)

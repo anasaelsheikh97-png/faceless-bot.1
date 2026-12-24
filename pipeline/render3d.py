@@ -14,7 +14,13 @@ from mathutils import Vector
 
 from pipeline.characters import HAIR, SHIRT, SKIN, STYLES, normalize
 
-SCENES = ["classroom", "courtroom", "street", "office", "home", "park", "kitchen"]
+SCENES = ["classroom", "courtroom", "street", "office", "home", "park", "kitchen", "plain"]
+
+# (wall colour, floor colour) pairs for the clean studio backdrop; one is picked per video
+PLAIN_COLORS = [((120, 190, 235), (95, 165, 215)), ((245, 190, 120), (225, 165, 100)),
+                ((150, 215, 170), (120, 190, 145)), ((200, 160, 235), (175, 135, 215)),
+                ((240, 150, 160), (220, 125, 140)), ((245, 225, 130), (225, 205, 105))]
+PLAIN = {"on": False, "idx": 0}
 INK = (0.015, 0.015, 0.02)
 SOFT = False   # set from cfg in render_story
 _mats = {}
@@ -31,7 +37,7 @@ def _mat(color):
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]
         b.inputs["Base Color"].default_value = (*color, 1)
-        b.inputs["Roughness"].default_value = 0.6
+        b.inputs["Roughness"].default_value = 0.38
         _mats[key] = m
     return _mats[key]
 
@@ -73,7 +79,11 @@ def _room(b, floor, wall, wall2=None):
 
 def build_scene(name):
     b = []
-    if name == "classroom":
+    if name == "plain":      # clean studio: one colour, no props - the characters are the show
+        wall, floor = PLAIN_COLORS[PLAIN["idx"] % len(PLAIN_COLORS)]
+        _box((60, 60, 0.2), (0, 6, -0.1), _srgb(floor), 0, bucket=b)
+        _box((60, 0.3, 40), (0, 12, 19), _srgb(wall), 0, bucket=b).visible_shadow = False
+    elif name == "classroom":
         _room(b, (190, 150, 100), (240, 220, 170), (225, 200, 150))
         _box((6, 0.1, 2.6), (0, 7.8, 3.8), _srgb((30, 90, 60)), 0.04, bucket=b)       # blackboard
         _box((6.4, 0.12, 0.15), (0, 7.75, 2.45), _srgb((120, 80, 40)), 0.02, bucket=b)
@@ -173,7 +183,7 @@ def build_scene(name):
     return b
 
 
-SKY = {"classroom": (0.8, 0.9, 1.0), "courtroom": (0.8, 0.85, 0.9), "street": (0.95, 0.80, 0.68),
+SKY = {"plain": (0.55, 0.6, 0.7), "classroom": (0.8, 0.9, 1.0), "courtroom": (0.8, 0.85, 0.9), "street": (0.95, 0.80, 0.68),
        "office": (0.85, 0.9, 1.0), "home": (0.9, 0.9, 0.95),
        "park": (0.6, 0.8, 1.0), "kitchen": (0.95, 0.9, 0.8)}
 
@@ -202,7 +212,7 @@ def build_prop(kind, parent, bucket):
         B((1.1, 1.1, 0.2), (0, 0, 1.62), (235, 80, 90), 0.1)
     elif kind == "balloon":
         B((0.03, 0.03, 1.2), (0, 0, 0.6), (240, 240, 240), 0.0)
-        _ball(0.65, (0, 0, 1.65), _c((235, 60, 90)), parent, bucket)
+        _ball(0.5, (0, 0, 1.55), _c((235, 60, 90)), parent, bucket)
     elif kind == "sword":
         B((0.14, 0.05, 1.9), (0, 0, 1.0), (205, 210, 225), 0.01)
         B((0.7, 0.12, 0.12), (0, 0, 0.1), (200, 160, 50), 0.02)
@@ -278,7 +288,7 @@ class Actor:
         self.hand.scale = (1.25, 1.25, 1.25)
         self.props, self.cur_prop = {}, None
         self.neck = _empty((0, 0, 2.1), self.root)
-        _box((1.0, 0.5, 1.0), (0, 0, 1.6), shirt, 0.04, self.root, self.objs)
+        _box((1.0, 0.5, 1.0), (0, 0, 1.6), shirt, 0.09, self.root, self.objs)
         _box((0.48, 0.5, 1.1), (0, 0, -0.55), pants, 0.04, self.hipL, self.objs)
         _box((0.48, 0.5, 1.1), (0, 0, -0.55), pants, 0.04, self.hipR, self.objs)
         for sh in (self.shL, self.shR):       # sleeve + hand
@@ -288,7 +298,16 @@ class Actor:
             _box((0.5, 0.66, 0.14), (0, -0.07, -1.05), (0.03, 0.03, 0.04), 0.04, hip, self.objs)
         _box((0.62, 0.02, 0.14), (0, -0.26, 1.9), tuple(min(1.0, v * 1.5 + 0.05) for v in shirt),
              0.01, self.root, self.objs)      # chest stripe
-        _box((0.85, 0.85, 0.85), (0, 0, 0.45), skin, 0.10, self.neck, self.objs)
+        _box((0.85, 0.85, 0.85), (0, 0, 0.45), skin, 0.17, self.neck, self.objs)
+        for ex in (-0.47, 0.47):                                            # ears
+            _box((0.10, 0.17, 0.24), (ex, 0.02, 0.42), skin, 0.04, self.neck, self.objs)
+        _box((0.11, 0.10, 0.11), (0, -0.46, 0.38), tuple(min(1, v * 1.12) for v in skin), 0.04,
+             self.neck, self.objs)                                          # nose
+        for ex in (-0.3, 0.3):                                              # cheeks
+            _box((0.13, 0.02, 0.08), (ex, -0.43, 0.33), (0.9, 0.35, 0.32), 0.02, self.neck, self.objs)
+        _box((0.7, 0.55, 0.16), (0, 0, 0.0), tuple(min(1.0, v * 1.4 + 0.08) for v in shirt), 0.05,
+             self.neck, self.objs)                                          # collar
+        _box((1.02, 0.52, 0.14), (0, 0, 1.0), (0.05, 0.05, 0.06), 0.03, self.root, self.objs)   # belt
         self.eyes = [_box((0.10, 0.02, 0.17), (ex, -0.43, 0.55), INK, 0.01, self.neck, self.objs)
                      for ex in (-0.2, 0.2)]
         self.brows = [_box((0.20, 0.02, 0.045), (ex, -0.43, 0.74), INK, 0.01, self.neck, self.objs)
@@ -431,7 +450,10 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     sun_obj = [o for o in bpy.data.objects if o.type == 'LIGHT'][0]
 
     # scenes
-    scenes = {n: build_scene(n) for n in SCENES}
+    PLAIN["on"] = bool(cfg.get("plain_background", True))
+    PLAIN["idx"] = sum(ord(ch) for ch in str(script.get("topic", ""))) % len(PLAIN_COLORS)
+    SKY["plain"] = _srgb(PLAIN_COLORS[PLAIN["idx"]][0])
+    scenes = {n: build_scene(n) for n in (["plain"] if PLAIN["on"] else SCENES[:-1])}
 
     shot_len = float(cfg.get('video', {}).get('render_shot_seconds', 1.1))
 
@@ -444,9 +466,23 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
             sun_obj.data.color, sun_obj.data.energy = (1.0, 0.82, 0.62), 4.4
         else:
             sun_obj.data.color, sun_obj.data.energy = (1.0, 0.97, 0.93), 4.0
-        nodes = sc.world.node_tree.nodes["Background"]
+        nt = sc.world.node_tree
+        nodes = nt.nodes["Background"]
+        if "mixw" not in nt.nodes:    # the camera sees the backdrop colour, but the LIGHT is neutral white
+            lp = nt.nodes.new("ShaderNodeLightPath")
+            white = nt.nodes.new("ShaderNodeBackground")
+            white.name = "bgl"
+            white.inputs[0].default_value = (1.0, 0.98, 0.95, 1)
+            white.inputs[1].default_value = 1.4
+            mix = nt.nodes.new("ShaderNodeMixShader")
+            mix.name = "mixw"
+            out = next(n for n in nt.nodes if n.type == "OUTPUT_WORLD")
+            nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
+            nt.links.new(white.outputs[0], mix.inputs[1])
+            nt.links.new(nodes.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], out.inputs["Surface"])
         nodes.inputs[0].default_value = (*bg, 1)
-        nodes.inputs[1].default_value = 1.5
+        nodes.inputs[1].default_value = 1.0
 
     # cast
     chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
@@ -478,7 +514,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     for li, (line, dur) in enumerate(zip(script["lines"], durations)):
         t0 = time.time()
         sname = str(line.get("scene", scene_name)).lower()
-        scene_name = sname if sname in SCENES else scene_name
+        scene_name = "plain" if PLAIN["on"] else (sname if sname in SCENES else scene_name)
         show_scene(scene_name)
         who = str(line.get("speaker", "Pete")).strip().lower()
         is_pete = who == "pete" or who not in actors
