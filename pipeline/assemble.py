@@ -110,7 +110,7 @@ def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=Non
         for png, a, b, yf in overlays:
             cmd += ["-loop", "1", "-i", str(png)]
             pop = f"min((t-{a:.2f})/0.18,1)"
-            parts.append(f"[{n}:v]format=rgba,scale=w='{int(w * 0.86)}*(0.6+0.4*{pop})':h=-1:eval=frame[ov{n}]")
+            parts.append(f"[{n}:v]format=rgba,scale=w='{int(w * 0.80)}*(0.6+0.4*{pop})':h=-1:eval=frame[ov{n}]")
             parts.append(f"[{last}][ov{n}]overlay=x=(W-w)/2:y=H*{yf}-h/2:"
                          f"enable='between(t,{a:.2f},{b:.2f})'[o{n}]")
             last, n = f"o{n}", n + 1
