@@ -37,7 +37,7 @@ models:
   gemini_voice: "Kore"
 
 youtube:
-  privacy_status: "private"   # keep "private" until you have reviewed a few videos, then use "public"
+  privacy_status: "public"   # keep "private" until you have reviewed a few videos, then use "public"
   category_id: "27"           # 27 = Education
   tags: ["short stories", "shortstories", "storytime", "story", "funny", "twist ending", "shorts"]
 
