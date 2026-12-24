@@ -224,12 +224,37 @@ def _ask_anthropic(cfg, prompt):
     return msg.content[0].text
 
 
+THEMES = [  # (theme, best scene) - rotated so consecutive videos never feel the same
+    ("a school where one silly rule changes everything (homework, lunch, recess, pop quiz)", "classroom"),
+    ("a supermarket or shop with a strange rule for customers", "street"),
+    ("an office or boss with an absurd new policy", "office"),
+    ("a family at home where one household rule goes wrong (dinner, chores, bedtime, pets)", "home"),
+    ("a sports day or a game with a ridiculous rule", "street"),
+    ("a kid who is the only one who notices something odd in town", "street"),
+    ("a robot, alien or talking animal that follows human rules too literally", "home"),
+    ("a birthday party / wedding / holiday where a tradition backfires", "home"),
+    ("a town mayor who bans or invents something silly", "street"),
+    ("a courtroom case about a tiny silly crime (use sparingly)", "courtroom"),
+]
+
+
+def _pick_theme(history):
+    import random
+    last = history[-1] if history else ""
+    pool = [t for t in THEMES if t[0] not in str(last)] or THEMES
+    return random.choice(pool)
+
+
 def generate_script(cfg, history):
     words = int(cfg["video"]["target_seconds"] * 2.5)
     style = cfg.get("style", "facts")
     template = {"story": STORY_PROMPT, "facts": FAST_FACTS_PROMPT}.get(style, FAST_FACTS_PROMPT)
+    theme, scene = _pick_theme(history)
+    niche = (f"TODAY'S THEME (use it): {theme}. Main scene: {scene}. Make the story clearly DIFFERENT from "
+             f"the stories already used: new characters, new rule, new setting, new twist. Do not reuse "
+             f"'whisper', 'shout', 'illegal words' or town-law ideas. General flavour: {cfg['niche']}")
     prompt = template.format(
-        niche=cfg["niche"], tone=cfg["tone"], language=cfg["language"],
+        niche=niche, tone=cfg["tone"], language=cfg["language"],
         seconds=cfg["video"]["target_seconds"], words=words,
         lines=cfg["video"].get("lines", 12),
         history="\n".join(f"- {h}" for h in history[-60:]) or "(none yet)",
