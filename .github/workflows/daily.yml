@@ -1,7 +1,9 @@
 name: Daily short
 on:
   schedule:
-    - cron: "0 15 * * *"   # every day 15:00 UTC
+    - cron: "0 9 * * *"    # 12:00 Riyadh
+    - cron: "0 15 * * *"   # 18:00 Riyadh
+    - cron: "0 16 * * *"   # 19:00 Riyadh
   workflow_dispatch: {}      # lets you run it manually from the Actions tab
 
 permissions:
@@ -40,4 +42,4 @@ jobs:
       - name: Save topic history
         run: |
           git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
-          git add history.json variants.json && git commit -m "Update history" && git push || true
+          git add history.json variants.json && git commit -m "Update history" && (git pull --rebase -q; git push) || true
