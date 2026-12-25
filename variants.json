@@ -115,5 +115,33 @@
     "holds": null
    }
   ]
+ },
+ {
+  "date": "20261225-1153",
+  "format": "open",
+  "video": "YYNa_K5ycJg",
+  "topic": "The Secret Baseboard Door",
+  "backdrop": 4,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "leo": "Algenib|1.06|1.16",
+   "maya": "Zephyr|1.06|1.16"
+  },
+  "characters": [
+   {
+    "name": "Leo",
+    "age": "kid",
+    "gender": "m",
+    "holds": "key"
+   },
+   {
+    "name": "Maya",
+    "age": "kid",
+    "gender": "f",
+    "holds": "hammer"
+   }
+  ]
  }
 ]
