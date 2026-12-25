@@ -143,5 +143,39 @@
     "holds": "hammer"
    }
   ]
+ },
+ {
+  "date": "20261225-1608",
+  "format": "open",
+  "video": "Bg5jEGuJb6Y",
+  "topic": "Robot Dance Quest",
+  "backdrop": 3,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "zara": "Zephyr|1.04|1.07",
+   "bot": "Iapetus|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Pete",
+    "age": "adult",
+    "gender": "m",
+    "holds": "phone"
+   },
+   {
+    "name": "Zara",
+    "age": "teen",
+    "gender": "f",
+    "holds": "balloon"
+   },
+   {
+    "name": "Bot",
+    "age": "adult",
+    "gender": "m",
+    "holds": "trophy"
+   }
+  ]
  }
 ]
