@@ -37,5 +37,44 @@
     "holds": "balloon"
    }
   ]
+ },
+ {
+  "date": "20261225-0528",
+  "video": "tpvHSJyGR-s",
+  "topic": "Day 1 Greeting Law",
+  "backdrop": 2,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker bob": "Iapetus|1.0|1.0",
+   "officer ollie": "Umbriel|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Bob",
+    "age": "adult",
+    "gender": "m",
+    "holds": "pizza"
+   },
+   {
+    "name": "Officer Ollie",
+    "age": "adult",
+    "gender": "m",
+    "holds": "book"
+   }
+  ]
  }
 ]
