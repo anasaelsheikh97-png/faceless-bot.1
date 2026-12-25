@@ -1,6 +1,7 @@
 """Run the whole pipeline: script -> voice -> visuals -> video -> upload."""
 import argparse
 import json
+import os
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -176,11 +177,18 @@ def main():
     hist_path = Path(cfg["history_file"])
     history = json.loads(hist_path.read_text()) if hist_path.exists() else []
 
+    fmt = os.environ.get("VIDEO_FORMAT", "town").strip().lower()      # town = the daily series, open = any other idea
+    cfg["_format"] = fmt
+    if fmt == "open":                  # stand-alone stories: normal rooms, no crowd, no Day counter
+        cfg["fixed_town"], cfg["plain_background"] = False, False
+        cfg["video"]["crowd"] = 0
     sp = Path("series.json")
     day = (json.loads(sp.read_text()).get("day", 0) if sp.exists() else 0) + 1
     cfg["_day"] = day
     script = generate_script(cfg, history)
-    if cfg.get("style") == "story":
+    if cfg.get("style") == "story" and fmt == "open":
+        canonical_speakers(script)
+    elif cfg.get("style") == "story":
         ensure_series_cast(script)
         canonical_speakers(script)
         script["_day"] = day
@@ -241,7 +249,7 @@ def main():
         except Exception as e:
             print("Thumbnail skipped:", e)
 
-    if not args.dry_run:
+    if not args.dry_run and fmt == "town":
         sp.write_text(json.dumps({"day": day}))
     history.append(script["topic"])
     hist_path.write_text(json.dumps(history, indent=2))
@@ -249,7 +257,7 @@ def main():
         from pipeline import render3d
         vp = Path("variants.json")
         log = json.loads(vp.read_text()) if vp.exists() else []
-        log.append({"date": stamp, "video": vid if not args.dry_run else None, "topic": script["topic"],
+        log.append({"date": stamp, "format": fmt, "video": vid if not args.dry_run else None, "topic": script["topic"],
                     "backdrop": render3d.PLAIN["idx"], "voices": {k: v[0] for k, v in _voices(script).items()},
                     "characters": [{k: c.get(k) for k in ("name", "age", "gender", "holds")}
                                    for c in script.get("characters", []) if isinstance(c, dict)]})

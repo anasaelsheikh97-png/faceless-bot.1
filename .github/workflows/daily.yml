@@ -1,10 +1,15 @@
 name: Daily short
 on:
   schedule:
-    - cron: "0 9 * * *"    # 12:00 Riyadh
-    - cron: "0 15 * * *"   # 18:00 Riyadh
-    - cron: "0 16 * * *"   # 19:00 Riyadh
-  workflow_dispatch: {}      # lets you run it manually from the Actions tab
+    - cron: "0 9 * * *"    # 12:00 Riyadh: any other story
+    - cron: "0 15 * * *"   # 18:00 Riyadh: IN THIS TOWN (Day N)
+    - cron: "0 16 * * *"   # 19:00 Riyadh: any other story
+  workflow_dispatch:
+    inputs:
+      format:
+        description: "town = In This Town series, open = any other story"
+        default: "town"
+
 
 concurrency:
   group: daily-short
@@ -34,6 +39,7 @@ jobs:
         run: pip install bpy || echo "bpy not installed, 2D look will be used"
       - run: python main.py
         env:
+          VIDEO_FORMAT: ${{ github.event.inputs.format || (github.event.schedule == '0 15 * * *' && 'town' || 'open') }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

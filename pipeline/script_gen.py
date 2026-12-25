@@ -86,6 +86,52 @@ Return ONLY JSON in this shape:
             {{"speaker": "Mia", "text": "Okay, I am spinning!", "keywords": "girl spinning", "scene": "town",
              "crowd": "calm", "action": "spin"}}]}}"""
 
+STORY_PROMPT_OPEN = """You write engaging mini-story scripts for faceless YouTube Shorts: a 3D toy-block animated
+cartoon where the characters HOLD things and the story is about those things.
+Story seed (inspiration only; ignore it if you have a better idea): {niche}
+Tone: {tone}
+Language: {language}
+Target spoken length: about {seconds} seconds (roughly {words} words total).
+
+Stories already used (do NOT repeat or closely resemble):
+{history}
+
+Rules:
+- Do NOT use the "In this town" / Mayor / new-law format (that is a different series). Make a stand-alone story.
+- ANY kind of story is allowed: funny, sweet, adventurous, mysterious, silly, inspiring. No required formula,
+  no forced twist. It just has to be a clear, original story with a beginning, a problem and a satisfying ending.
+- The story is about THINGS: an object is the star (a stubborn umbrella, a birthday cake, a lost key...).
+  Every character holds something that matters to the story.
+- The first 3 seconds decide everything: line 1 is a hook of MAX 6 words (a question or a strange
+  situation) that makes people stay. No greetings, no slow intro.
+- Cast: 2 or 3 characters with different names and personalities, plus the narrator "Pete" who tells the story.
+  Each character has a distinct look and a "holds" item.
+- Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue.
+  "speaker" MUST be exactly one of the character names or "Pete" (never "Everyone" or other labels).
+- A line may add "prop" to hand the speaker a different item from that point on.
+- Allowed items for "holds" / "prop" (use ONLY these): umbrella, balloon, sword, phone, cake, key, book, ball,
+  flower, pizza, hammer, trophy, icecream, sandwich, coin.
+- Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
+- For each line give 2-3 English stock-footage keywords AND a "scene": exactly one of classroom, courtroom,
+  street, office, home, park, kitchen. Optional "action" per line (spin, highfive, hop, dance, freeze, wave, run, fall, clap, bow) when everyone does something together. Keep the same scene for several lines and change it only when the
+  story moves to a new place.
+- The last line ends the story naturally (a warm, funny or surprising ending, your choice).
+
+Look options (use ONLY these values):
+ skin: light, tan, brown, dark | hair: brown, black, red, blonde, gray, blue, white, pink
+ hair_style: spiky, cap, long, bun, bald, curly | shirt: red, blue, green, yellow, purple, orange, white, black, pink
+ accessory: none, glasses, beard, hat | gender: m or f | age: kid, teen, adult, old
+(the voice is chosen from gender + age)
+
+Return ONLY JSON in this shape:
+{{"topic": "short story label",
+ "title": "YouTube title under 80 chars that makes people curious",
+ "description": "2 sentence description with 3 hashtags",
+ "characters": [{{"name": "Mia", "gender": "f", "skin": "tan", "hair": "black", "hair_style": "long",
+                  "shirt": "purple", "accessory": "none", "age": "kid", "holds": "umbrella"}}],
+ "lines": [{{"speaker": "Mia", "text": "spoken line", "keywords": "stock footage search",
+             "scene": "park"}}]}}"""
+
 FAST_FACTS_PROMPT = PROMPT.replace(
     "- Split the narration into 5-8 short lines, one idea per line.",
     "- Split the narration into {lines} very short lines, MAX 9 words each, one idea per line (fast cuts).",
@@ -243,6 +289,14 @@ def _pick_theme(history):
     return random.choice(LAW_IDEAS), "town"
 
 
+OPEN_SEEDS = ["a stubborn umbrella", "a birthday cake nobody wants to cut", "a lost golden key", "a talking balloon",
+              "a trophy that keeps changing hands", "a magic pizza", "a book that writes itself", "a very bouncy ball",
+              "a flower that only blooms when someone is kind", "an ice cream that never melts",
+              "a mysterious phone call", "a hammer that can fix anything but one thing", "a sandwich with a secret",
+              "a lucky coin", "a toy sword duel", "a kid who finds a tiny door", "a robot learning to dance",
+              "the worst day at school", "a dragon who is afraid of fire", "two friends and one last cookie"]
+
+
 def generate_script(cfg, history):
     words = int(cfg["video"]["target_seconds"] * 2.5)
     style = cfg.get("style", "facts")
@@ -250,6 +304,10 @@ def generate_script(cfg, history):
     theme, scene = _pick_theme(history)
     niche = (f"Day {cfg.get('_day', 1)}. The Mayor's new law today (invent something fresh; idea type: {theme}). "
              f"Make it clearly DIFFERENT from earlier laws.")
+    if cfg.get("_format") == "open" and style == "story":      # the stand-alone stories (any idea except In This Town)
+        import random
+        template = STORY_PROMPT_OPEN
+        niche = f"{random.choice(OPEN_SEEDS)}. (Any other story idea is welcome too.)"
     prompt = template.format(
         niche=niche, tone=cfg["tone"], language=cfg["language"],
         seconds=cfg["video"]["target_seconds"], words=words,
