@@ -44,8 +44,14 @@ Episodes/laws already used (do NOT repeat or closely resemble):
 {history}
 
 Rules:
-- Line 1 is said by the Mayor, MAX 9 words: "In this town, <the new law>!" The law is funny and specific
-  (about anything: how people walk, talk, eat, dress, move, hold things, greet each other...).
+- Line 1 is said by the Mayor, MAX 9 words: "In this town, <the new law>!" The law must be something the
+  picture can SHOW: it is made of one or two ACTIONS from this list: spin, highfive, hop, dance, backwards
+  (walk backwards), freeze, wave, run, fall, clap, bow. Examples: "everyone must spin and high-five!",
+  "everyone must hop everywhere!", "everyone must freeze when the clock rings!". The Mayor, Mia and ALL the
+  townspeople then really do it on screen.
+- Every line where the town obeys the law carries "action": the action word(s) joined with "+", e.g.
+  "spin+highfive". Use it on at least 6 lines (Mia and the Mayor obey too, the crowd does it with them).
+  Lines of pure talking or arguing have no "action".
 - Then the story GROWS beat by beat: Mia (the kid) tries to follow it, something goes wrong, the town reacts,
   the townspeople get angry and go to argue with the Mayor about the law, the Mayor answers, and it ends with
   a funny, surprising or warm resolution (no forced twist). Last line flows back into line 1 so it loops.
@@ -76,7 +82,9 @@ Return ONLY JSON in this shape:
  "characters": [{{"name": "Baker Bob", "gender": "m", "skin": "tan", "hair": "brown", "hair_style": "curly",
                   "shirt": "white", "accessory": "none", "age": "adult", "holds": "pizza"}}],
  "lines": [{{"speaker": "Mayor", "text": "In this town, everyone walks backwards!", "keywords": "mayor announcement",
-             "scene": "town", "crowd": "calm"}}]}}"""
+             "scene": "town", "crowd": "calm"}},
+            {{"speaker": "Mia", "text": "Okay, I am spinning!", "keywords": "girl spinning", "scene": "town",
+             "crowd": "calm", "action": "spin"}}]}}"""
 
 FAST_FACTS_PROMPT = PROMPT.replace(
     "- Split the narration into 5-8 short lines, one idea per line.",

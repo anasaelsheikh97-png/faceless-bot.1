@@ -5,6 +5,7 @@ that walk in, talk (mouth flaps), swing their arms and jump when excited. One sh
 rendered per script line, then main.py adds the voice and captions with ffmpeg.
 """
 import math
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -437,7 +438,7 @@ class Actor:
                 o.hide_render = not (vis and k == self.cur_prop)
                 o.hide_viewport = o.hide_render
 
-    def pose(self, t, speaking, excited, walking, x, y, yaw):
+    def pose(self, t, speaking, excited, walking, x, y, yaw, act=None):
         r = self.root
         hop = 0.28 * abs(math.sin(6 * t)) if (excited and speaking) else 0.0
         r.location = (x, y, 0.04 * math.sin(3 * t) + hop)
@@ -452,6 +453,8 @@ class Actor:
             self.shR.rotation_euler = (-1.0 + 0.06 * math.sin(3 * t), 0, -0.12)
         else:
             self.shR.rotation_euler = (swing, 0, -0.12)
+        if act:
+            self._act(act, t, x, y, yaw)
         self.hand.rotation_euler = (-self.shR.rotation_euler[0], 0, 0)
         self.neck.rotation_euler = (0.08 * math.sin(7 * t) if speaking else 0.02 * math.sin(2 * t), 0, 0)
         open_ = speaking and int(t * 7) % 2 == 0
@@ -466,6 +469,53 @@ class Actor:
         for i, br in enumerate(self.brows):
             br.location.z = 0.74 + lift
             br.rotation_euler[1] = (0.18 if i == 0 else -0.18) * (1.6 if (excited and speaking) else 0.4)
+
+    def _act(self, act, t, x, y, yaw):
+        """Everybody visibly obeys the Mayor's law: spin, highfive, hop, dance, freeze, wave, clap, bow, fall, run..."""
+        r, S = self.root, math.sin
+        zero = (0, 0, 0)
+        if act == "spin":
+            r.rotation_euler = (0, 0, yaw + 7.0 * t)
+            r.location = (x, y, 0.1 * abs(S(5 * t)))
+            self.shR.rotation_euler, self.shL.rotation_euler = (0, -1.45, 0), (0, 1.45, 0)
+        elif act == "hop":
+            r.location = (x, y, 0.55 * abs(S(7 * t)))
+            self.shR.rotation_euler, self.shL.rotation_euler = (0, -2.6, 0), (0, 2.6, 0)
+        elif act == "dance":
+            r.rotation_euler = (0, 0, yaw + 0.55 * S(6 * t))
+            r.location = (x, y, 0.18 * abs(S(6 * t)))
+            self.shR.rotation_euler = (0, -2.0 + 0.7 * S(6 * t), 0)
+            self.shL.rotation_euler = (0, 2.0 + 0.7 * S(6 * t + 2.2), 0)
+            self.hipL.rotation_euler, self.hipR.rotation_euler = (0.4 * S(6 * t), 0, 0), (-0.4 * S(6 * t), 0, 0)
+        elif act == "highfive":
+            r.location = (x, y, 0.12 * abs(S(5 * t)))
+            self.shR.rotation_euler = (-1.9 + 0.15 * S(5 * t), 0, 0)
+            self.shL.rotation_euler = (0, 0, 0.12)
+        elif act == "wave":
+            self.shR.rotation_euler = (0, -2.55 + 0.35 * S(11 * t), 0)
+        elif act == "clap":
+            self.shR.rotation_euler = (-1.4, 0, 0.3 * S(14 * t))
+            self.shL.rotation_euler = (-1.4, 0, -0.3 * S(14 * t))
+        elif act == "bow":
+            r.rotation_euler = (0.8 * (0.5 + 0.5 * S(2.6 * t - 1.2)), 0, yaw)
+        elif act == "fall":
+            k = min(1.0, t * 2.2)
+            r.rotation_euler = (-1.5 * k, 0, yaw)
+            r.location = (x, y, 0.45 * k)
+            self.shR.rotation_euler, self.shL.rotation_euler = (0, -1.2, 0), (0, 1.2, 0)
+        elif act == "freeze":
+            r.location = (x, y, 0)
+            r.rotation_euler = (0, 0, yaw)
+            self.hipL.rotation_euler = self.hipR.rotation_euler = zero
+            self.shR.rotation_euler, self.shL.rotation_euler = (-1.5, 0, -0.12), (0, 0, 0.12)
+        elif act == "run":
+            sw = 1.0 * S(16 * t)
+            self.hipL.rotation_euler, self.hipR.rotation_euler = (sw, 0, 0), (-sw, 0, 0)
+            self.shL.rotation_euler, self.shR.rotation_euler = (-sw, 0, 0.12), (sw, 0, -0.12)
+            r.location = (x, y, 0.12 * abs(S(8 * t)))
+
+
+ACTIONS = ("spin", "highfive", "hop", "dance", "backwards", "freeze", "wave", "run", "fall", "clap", "bow")
 
 
 # ---------------------------------------------------------------- engine
@@ -613,6 +663,8 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         fdir.mkdir(exist_ok=True)
         for f in range(frames):
             t = f / fps_line
+            acts = [a for a in re.split(r"[+, ]+", str(line.get("action", "")).lower()) if a in ACTIONS]
+            act = acts[int(t / 1.3) % len(acts)] if acts else None     # "spin+highfive" alternates
             if time.time() - t_start > hard_limit:
                 raise RuntimeError("3D render is too slow on this machine")
             # camera: a new angle every ~1 s (cheap: the total frame count is unchanged)
@@ -636,7 +688,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
             d_ = Vector(tgt) - Vector(cam.location)
             cam.rotation_euler = d_.to_track_quat('-Z', 'Y').to_euler()
             if is_pete:
-                spk.pose(t, t < speech, excited, False, 0.0, -3.2, 0.0)
+                spk.pose(t, t < speech, excited, False, 0.0, -3.2, 0.0, act if act != 'backwards' else None)
             else:
                 walk_t = 0.9 if first else 0.0
                 p = min(t / walk_t, 1.0) if first else 1.0
@@ -645,11 +697,11 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                 x = start_x + (spk.slot_x - start_x) * p
                 walking = first and t < walk_t
                 yaw = (0.25 if spk.slot_x < 0 else -0.25) if len(chars) > 1 and not walking else 0.0
-                spk.pose(t, (t < speech) and not walking, excited, walking, x, 0.0, yaw)
+                spk.pose(t, (t < speech) and not walking, excited, walking or act == 'backwards', x, 0.0, yaw, None if act == 'backwards' else act)
                 for o in other:
                     if arrived.get(o.name, False):
-                        o.pose(t, False, False, False, o.slot_x, 0.0,
-                               -0.25 if o.slot_x < 0 else 0.25)
+                        o.pose(t, False, False, act == 'backwards', o.slot_x, 0.0,
+                               -0.25 if o.slot_x < 0 else 0.25, None if act == 'backwards' else act)
             T = sum(durations[:li]) + t           # global time: drives everything that moves in the background
             for o in scenes[scene_name]:
                 kind = o.get("anim")
@@ -661,9 +713,20 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
             gasp = (excited and t < speech) or mode in ("angry", "cheer")
             dt = 1.0 / fps_line
             mx = spk.slot_x if not is_pete else 0.0
+            nres = len(crowd)
             for k, e in enumerate(crowd):
-                if mode == "angry":                 # the whole town storms over to argue with the speaker
-                    tx = -4.4 + 8.8 * (k + 0.5) / len(crowd)
+                face = None
+                if act == "highfive":               # neighbours pair up, face each other and slap hands
+                    side = -1 if k % 2 == 0 else 1
+                    px_ = -4.3 + 8.6 * ((k // 2) + 0.5) / max(1, nres // 2)
+                    tx, ty = px_ + side * (0.8 - 0.2 * math.sin(5 * T)), 2.0 + 0.8 * ((k // 2) % 2)
+                    face = side * -1.5
+                elif act in ("backwards", "run"):   # keep strolling (run = fast, backwards = facing the wrong way)
+                    tx, ty = ((e.cx + e.dirn * e.speed * (2.4 if act == "run" else 1.0) * T + 9) % 18) - 9, e.cy
+                elif act:                           # everyone does it right where they stand, spread over the square
+                    tx, ty = -4.6 + 9.2 * (k + 0.5) / nres, 1.9 + 1.0 * (k % 2)
+                elif mode == "angry":               # the whole town storms over to argue with the speaker
+                    tx = -4.4 + 8.8 * (k + 0.5) / nres
                     ty = 1.7 + 1.2 * (k % 2)
                 elif e.walker and mode == "calm":   # townspeople strolling through the square
                     tx, ty = ((e.cx + e.dirn * e.speed * T + 9) % 18) - 9, e.cy
@@ -671,17 +734,25 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                     tx, ty = (e.px, e.py) if mode == "cheer" else (e.cx, e.cy)
                 dx, dy = tx - e.px, ty - e.py
                 dist = math.hypot(dx, dy)
-                step = min(dist, (3.4 if mode == "angry" else e.speed * 1.2) * dt)
+                step = min(dist, (3.4 if (mode == "angry" or act) else e.speed * 1.2) * dt)
                 if dist > 1e-4:
                     e.px += dx / dist * step
                     e.py += dy / dist * step
                 moving = step / dt > 0.5
                 if moving:
-                    yaw = math.atan2(dx, -dy)
+                    yaw = math.atan2(dx, -dy) + (math.pi if act == "backwards" else 0.0)
+                elif face is not None:
+                    yaw = face
                 elif mode == "angry":
                     yaw = max(-0.6, min(0.6, math.atan2(mx - e.px, max(e.py, 0.5))))
                 else:
                     yaw = -0.25 * (1 if e.px > 0 else -1) * min(1, abs(e.px) / 3)
+                if act and act not in ("backwards", "run") and not moving:
+                    e.pose(T + e.phase, False, False, False, e.px, e.py, yaw, act)
+                    continue
+                if act in ("backwards", "run"):
+                    e.pose(T + e.phase, False, False, True, e.px, e.py, yaw, "run" if act == "run" else None)
+                    continue
                 shout = (mode == "angry") or (gasp and (k + li) % 4 != 1)
                 e.pose(T + e.phase, shout and not moving, shout and not moving, moving, e.px, e.py, yaw)
             sc.render.filepath = str(fdir / f"f_{f:04d}.png")
