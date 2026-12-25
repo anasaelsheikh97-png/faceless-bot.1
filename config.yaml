@@ -13,13 +13,13 @@ video:
   render_width: 540         # 3D render size (upscaled to 1080x1920)
   render_height: 960
   render_fps: 10            # 3D frames per second (duplicated to 30)
-  render_budget_min: 55     # the 3D render adapts (fewer frames/quality) to finish in about this long
-  render_hard_limit_min: 105 # if still not done by then, fall back to the fast 2D look
+  render_budget_min: 85     # the 3D render adapts (fewer frames/quality) to finish in about this long
+  render_hard_limit_min: 130 # if still not done by then, fall back to the fast 2D look
   render_samples: 4         # 3D quality: higher = nicer but slower
   crowd: 8                  # background extras (0 = none)
   render_shot_seconds: 1.1  # a new camera angle about every second
-  lines: 12                 # more lines = faster cuts (about 2-3 seconds each)
-  target_seconds: 30        # Shorts must be under 60s
+  lines: 22                 # more lines = faster cuts (about 2-3 seconds each)
+  target_seconds: 55        # Shorts must be under 60s
   width: 1080
   height: 1920
   clips_per_video: 6
