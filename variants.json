@@ -177,5 +177,39 @@
     "holds": "trophy"
    }
   ]
+ },
+ {
+  "date": "20261225-1737",
+  "format": "open",
+  "video": "VoFU0CWWLHs",
+  "topic": "Stubborn Umbrella",
+  "backdrop": 1,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "luna": "Zephyr|1.06|1.16",
+   "max": "Orus|1.04|1.07"
+  },
+  "characters": [
+   {
+    "name": "Pete",
+    "age": "adult",
+    "gender": "m",
+    "holds": "phone"
+   },
+   {
+    "name": "Luna",
+    "age": "kid",
+    "gender": "f",
+    "holds": "umbrella"
+   },
+   {
+    "name": "Max",
+    "age": "teen",
+    "gender": "m",
+    "holds": "balloon"
+   }
+  ]
  }
 ]
