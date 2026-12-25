@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       format:
-        description: "town = In This Town series, open = any other story"
-        default: "town"
+        description: "open = any other story (default), town = In This Town series (Day N)"
+        default: "open"
 
 
 concurrency:
