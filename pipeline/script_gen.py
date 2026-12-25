@@ -217,14 +217,11 @@ def _groq_headers():
     return {"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]}
 
 
-def _groq_call(model, prompt):
-    return requests.post(
-        f"{GROQ_BASE}/chat/completions", headers=_groq_headers(),
-        json={"model": model, "temperature": 0.9,
-              "response_format": {"type": "json_object"},
-              "messages": [{"role": "user", "content": prompt}]},
-        timeout=60,
-    )
+def _groq_call(model, prompt, strict=True):
+    body = {"model": model, "temperature": 0.9, "messages": [{"role": "user", "content": prompt}]}
+    if strict:                       # strict JSON mode sometimes rejects a long script: then we retry without it
+        body["response_format"] = {"type": "json_object"}
+    return requests.post(f"{GROQ_BASE}/chat/completions", headers=_groq_headers(), json=body, timeout=90)
 
 
 def _groq_models():
@@ -237,12 +234,18 @@ def _groq_models():
 
 
 def _try_groq(model, prompt, tries):
+    tries = max(tries, 3)
+    strict = True
     for attempt in range(tries):
         try:
-            r = _groq_call(model, prompt)
+            r = _groq_call(model, prompt, strict)
         except requests.exceptions.RequestException as e:
             print(f"groq {model}: {type(e).__name__}, attempt {attempt + 1}/{tries}", flush=True)
             time.sleep(3)
+            continue
+        if r.status_code == 400 and "json_validate_failed" in r.text:
+            print(f"groq {model}: bad JSON, retrying without strict mode ({attempt + 1}/{tries})", flush=True)
+            strict = False
             continue
         if r.status_code in (404, 400) and ("model" in r.text.lower()):
             print(f"groq {model}: unavailable ({r.status_code})", flush=True)
@@ -339,6 +342,10 @@ def generate_script(cfg, history):
                 errors.append(f"{name}: {e}")
                 print(f"{name} failed: {e}", flush=True)
         if text is None:
+            if attempt < 2:
+                print("All providers failed; waiting 20 s and trying again", flush=True)
+                time.sleep(20)
+                continue
             raise RuntimeError("All AI providers failed: " + " | ".join(errors))
         match = re.search(r"\{.*\}", text, re.S)
         if not match:
