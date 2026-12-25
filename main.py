@@ -49,23 +49,24 @@ def _speaker(line, cast):
     return cast.get(name) or cast["pete"]
 
 
+MAYOR = {"name": "Mayor", "gender": "m", "age": "adult", "skin": "light", "hair": "gray",
+         "hair_style": "bald", "shirt": "red", "accessory": "hat"}
 MIA = {"name": "Mia", "gender": "f", "age": "kid", "skin": "tan", "hair": "black",
        "hair_style": "long", "shirt": "purple", "accessory": "none"}
 
 
 def ensure_series_cast(script):
-    """Mia is the recurring main character of the channel: always present with the same look."""
+    """Recurring cast: Mia (the kid) and the Mayor (who makes a new law every day) always look the same."""
     chars = [c for c in script.get("characters", []) if isinstance(c, dict)]
-    mia = next((c for c in chars if str(c.get("name", "")).strip().lower() == "mia"), None)
-    if mia is None:
-        mia = dict(MIA)
-        chars.insert(0, mia)
-    else:
-        holds = mia.get("holds")
-        mia.update(MIA)
-        if holds:
-            mia["holds"] = holds
-    script["characters"] = chars[:4]
+    out = []
+    for fixed in (MIA, MAYOR):
+        old = next((c for c in chars if str(c.get("name", "")).strip().lower() == fixed["name"].lower()), None)
+        item = dict(fixed)
+        if old and old.get("holds"):
+            item["holds"] = old["holds"]
+        out.append(item)
+    others = [c for c in chars if str(c.get("name", "")).strip().lower() not in ("mia", "mayor", "pete")]
+    script["characters"] = (out + others)[:4]
     return script
 
 
@@ -108,10 +109,11 @@ def _voices(script):
     'Name|speed|pitch' (age tuning for Kokoro; other providers use only the name)."""
     if "_voice_map" in script:          # decided once per video (the pools are shuffled)
         return script["_voice_map"]
-    out = {"pete": ("Puck|1.0|1.0", 1.0)}
+    out = {"pete": ("Puck|1.0|1.0", 1.0),
+           "mia": ("Autonoe|1.06|1.16", 1.3), "mayor": ("Fenrir|0.97|0.93", 0.84)}   # fixed series voices
     chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
-    used = {"Puck"}
-    for c in [c for c in chars if c["name"].strip().lower() != "pete"][:4]:
+    used = {"Puck", "Autonoe", "Fenrir"}
+    for c in [c for c in chars if c["name"].strip().lower() not in ("pete", "mia", "mayor")][:4]:
         fem = str(c.get("gender", "m")).lower().startswith("f")
         age = str(c.get("age", "adult")).lower()
         age = age if age in AGE_TUNE else "adult"
@@ -149,6 +151,9 @@ def make_3d_segments(script, cfg, work):
     for i, (c, a, line) in enumerate(zip(clips, audios, script["lines"])):
         ov = []
         try:
+            if script.get("_day"):
+                from pipeline.overlays import day_pill
+                ov.append((day_pill(work / "day.png", script["_day"]), 0, durs[i], 0.235, True, 0.62))
             if i == 0 and rule and cfg.get("show_rule_card", False):
                 ov.append((rule_card(work / "rule.png", rule), 0.15, min(2.4, durs[i] - 0.1), 0.34))
             if i == tw_i and cfg.get("show_twist_banner", False):
@@ -171,10 +176,19 @@ def main():
     hist_path = Path(cfg["history_file"])
     history = json.loads(hist_path.read_text()) if hist_path.exists() else []
 
+    sp = Path("series.json")
+    day = (json.loads(sp.read_text()).get("day", 0) if sp.exists() else 0) + 1
+    cfg["_day"] = day
     script = generate_script(cfg, history)
     if cfg.get("style") == "story":
         ensure_series_cast(script)
         canonical_speakers(script)
+        script["_day"] = day
+        law = str(script.get("law") or script.get("rule") or script.get("topic", "")).strip().rstrip(".")
+        law = law[0].upper() + law[1:] if law else ""
+        script["title"] = f"In This Town, Day {day}: {law}"[:100]
+        script["description"] = (f"Day {day} in This Town: the Mayor made a new law and everyone must follow it! "
+                                 + str(script.get("description", "")))[:900]
     print("Topic:", script["topic"])
 
     work = Path("work"); shutil.rmtree(work, ignore_errors=True); work.mkdir()
@@ -227,6 +241,8 @@ def main():
         except Exception as e:
             print("Thumbnail skipped:", e)
 
+    if not args.dry_run:
+        sp.write_text(json.dumps({"day": day}))
     history.append(script["topic"])
     hist_path.write_text(json.dumps(history, indent=2))
     try:     # log which look/voices each video used, so views can be compared with the design later

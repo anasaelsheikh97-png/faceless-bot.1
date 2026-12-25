@@ -16,7 +16,7 @@ video:
   render_budget_min: 55     # the 3D render adapts (fewer frames/quality) to finish in about this long
   render_hard_limit_min: 105 # if still not done by then, fall back to the fast 2D look
   render_samples: 4         # 3D quality: higher = nicer but slower
-  crowd: 6                  # background extras (0 = none)
+  crowd: 8                  # background extras (0 = none)
   render_shot_seconds: 1.1  # a new camera angle about every second
   lines: 12                 # more lines = faster cuts (about 2-3 seconds each)
   target_seconds: 30        # Shorts must be under 60s
@@ -40,10 +40,11 @@ models:
 youtube:
   privacy_status: "public"   # keep "private" until you have reviewed a few videos, then use "public"
   category_id: "27"           # 27 = Education
-  tags: ["short stories", "shortstories", "storytime", "story", "funny", "twist ending", "shorts"]
+  tags: ["in this town", "short stories", "storytime", "funny", "mayor", "new law", "shorts"]
 
 # Topics already used are stored here so videos don't repeat
 history_file: "history.json"
 show_rule_card: false   # the white "THE RULE =" box at the start (off: subtitles only)
 show_twist_banner: false   # no forced twist banner: stories end naturally
 plain_background: false   # clean one-colour studio backdrop (false = the old rooms)
+fixed_town: true         # always the same big 3D town (set false for the old rooms)

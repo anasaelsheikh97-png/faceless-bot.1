@@ -74,3 +74,22 @@ def rule_card(path, rule):
         y += 104 * K
     im.resize((W // K, H // K), Image.LANCZOS).save(path)
     return path
+
+
+def day_pill(path, day):
+    """Small label: 'IN THIS TOWN  |  DAY N'."""
+    W, H = 760 * K, 120 * K
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((6 * K, 6 * K, W - 6 * K, H - 6 * K), radius=48 * K, fill=(24, 22, 40, 215),
+                        outline=(255, 214, 10), width=6 * K)
+    f1, f2 = _font(42), _font(62)
+    t1, t2 = "IN THIS TOWN", f"DAY {day}"
+    w1, w2 = d.textlength(t1, font=f1), d.textlength(t2, font=f2)
+    x = (W - (w1 + 48 * K + w2)) / 2
+    d.text((x, 34 * K), t1, font=f1, fill="white")
+    d.rounded_rectangle((x + w1 + 20 * K, 20 * K, x + w1 + 40 * K + w2 + 12 * K, H - 20 * K), radius=30 * K,
+                        fill=(255, 214, 10))
+    d.text((x + w1 + 30 * K, 22 * K), t2, font=f2, fill=(24, 22, 40))
+    im.resize((W // K, H // K), Image.LANCZOS).save(path)
+    return path

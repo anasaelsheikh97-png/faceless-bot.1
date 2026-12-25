@@ -6,6 +6,10 @@ on:
     - cron: "0 16 * * *"   # 19:00 Riyadh
   workflow_dispatch: {}      # lets you run it manually from the Actions tab
 
+concurrency:
+  group: daily-short
+  cancel-in-progress: false   # runs queue up, so each one sees the previous day number
+
 permissions:
   contents: write            # needed to save history.json
 
@@ -42,4 +46,4 @@ jobs:
       - name: Save topic history
         run: |
           git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
-          git add history.json variants.json && git commit -m "Update history" && (git pull --rebase -q; git push) || true
+          git add history.json variants.json series.json && git commit -m "Update history" && (git pull --rebase -q; git push) || true

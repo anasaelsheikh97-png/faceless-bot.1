@@ -32,51 +32,51 @@ Return ONLY JSON in this shape:
  "lines": [{{"text": "narration line", "keywords": "stock footage search"}}]}}"""
 
 
-STORY_PROMPT = """You write engaging mini-story scripts for faceless YouTube Shorts: a 3D toy-block animated
-cartoon where the characters HOLD things and the story is about those things.
-Channel format (keep it every time): "IN THIS TOWN, <something> IS BANNED" - a funny town with one weird ban.
-Today's banned object (use it; a better idea in the same format is also fine): {niche}
+STORY_PROMPT = """You write the script of one episode of a daily animated Shorts series, set in a 3D toy-block town.
+Series: "IN THIS TOWN". Every day the Mayor announces a NEW LAW and the whole town must follow it.
+The town is always the same (town hall, square, fountain, houses, market) and the townspeople are always there.
+Today: {niche}
 Tone: {tone}
 Language: {language}
 Target spoken length: about {seconds} seconds (roughly {words} words total).
 
-Stories already used (do NOT repeat or closely resemble):
+Episodes/laws already used (do NOT repeat or closely resemble):
 {history}
 
 Rules:
-- Line 1 is the hook, said by Mia holding the banned object, MAX 8 words, like "In this town, umbrellas are banned!".
-- Make the idea GROW: the ban has a reason, it spreads (more things get banned), people sneak around it,
-  and the story escalates beat by beat to a funny, surprising or warm ending. No fixed twist needed.
-- The video must LOOP: the last line flows back into line 1 (echo its words or finish its thought).
-- Recurring series: the main character is ALWAYS Mia (a kid girl, gender f, age kid, skin tan, hair black,
-  hair_style long, shirt purple). Keep that exact look. Add 1 or 2 other characters that fit the story
-  (a strict mayor, a police officer, a grumpy neighbour, a shop owner...). Each has a "holds" item.
-- Put the banned object in the top-level "banned" field (one allowed item word) and the ban in "rule".
+- Line 1 is said by the Mayor, MAX 9 words: "In this town, <the new law>!" The law is funny and specific
+  (about anything: how people walk, talk, eat, dress, move, hold things, greet each other...).
+- Then the story GROWS beat by beat: Mia (the kid) tries to follow it, something goes wrong, the town reacts,
+  the townspeople get angry and go to argue with the Mayor about the law, the Mayor answers, and it ends with
+  a funny, surprising or warm resolution (no forced twist). Last line flows back into line 1 so it loops.
+- Put the law in the top-level "law" field (max 9 words, no "In this town"), and short "rule" = "In this town, <law>".
+- Cast: Pete (narrator), Mia (kid girl) and the Mayor are ALWAYS in the story. You may add 1 or 2 other
+  characters (baker, police officer, grumpy neighbour...). The "characters" list only needs the EXTRA ones
+  (Mia and the Mayor already have fixed looks, you may still give them a "holds" item).
+- Each line has "crowd": "calm" (normal), "angry" (the townspeople storm over and argue) or "cheer".
+  Use "angry" for at least 3 lines in the middle, then "calm" or "cheer" for the ending.
 - Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration (Pete) and dialogue.
-  "speaker" MUST be exactly one of the character names or "Pete" (never "Everyone" or other labels).
-- A line may add "prop" to hand the speaker a different item from that point on.
-- Allowed items for "holds" / "prop" / "banned" (use ONLY these): umbrella, balloon, sword, phone, cake, key,
-  book, ball, flower, pizza, hammer, trophy, icecream, sandwich, coin.
+  "speaker" MUST be exactly Pete, Mia, Mayor or one of the extra character names (never "Everyone"/"Crowd").
+- A line may add "prop" to hand the speaker an item. Allowed items (use ONLY these): umbrella, balloon, sword,
+  phone, cake, key, book, ball, flower, pizza, hammer, trophy, icecream, sandwich, coin.
 - Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
-- For each line give 2-3 English stock-footage keywords AND a "scene": exactly one of street, park, kitchen,
-  home, office, classroom, courtroom. Mostly street and park (the town); change scene only when the story moves.
+- For each line give 2-3 English keywords and "scene": "town" (always).
 
-Look options (use ONLY these values):
+Look options for EXTRA characters (use ONLY these values):
  skin: light, tan, brown, dark | hair: brown, black, red, blonde, gray, blue, white, pink
  hair_style: spiky, cap, long, bun, bald, curly | shirt: red, blue, green, yellow, purple, orange, white, black, pink
  accessory: none, glasses, beard, hat | gender: m or f | age: kid, teen, adult, old
-(the voice is chosen from gender + age)
 
 Return ONLY JSON in this shape:
-{{"topic": "short story label",
- "rule": "In this town, umbrellas are banned",
- "banned": "umbrella",
- "title": "YouTube title under 80 chars that makes people curious",
+{{"topic": "short episode label",
+ "law": "everyone must walk backwards",
+ "rule": "In this town, everyone must walk backwards",
+ "title": "YouTube title under 80 chars",
  "description": "2 sentence description with 3 hashtags",
- "characters": [{{"name": "Mia", "gender": "f", "skin": "tan", "hair": "black", "hair_style": "long",
-                  "shirt": "purple", "accessory": "none", "age": "kid", "holds": "umbrella"}}],
- "lines": [{{"speaker": "Mia", "text": "In this town, umbrellas are banned!", "keywords": "stock footage search",
-             "scene": "street"}}]}}"""
+ "characters": [{{"name": "Baker Bob", "gender": "m", "skin": "tan", "hair": "brown", "hair_style": "curly",
+                  "shirt": "white", "accessory": "none", "age": "adult", "holds": "pizza"}}],
+ "lines": [{{"speaker": "Mayor", "text": "In this town, everyone walks backwards!", "keywords": "mayor announcement",
+             "scene": "town", "crowd": "calm"}}]}}"""
 
 FAST_FACTS_PROMPT = PROMPT.replace(
     "- Split the narration into 5-8 short lines, one idea per line.",
@@ -225,13 +225,14 @@ def _ask_anthropic(cfg, prompt):
     return msg.content[0].text
 
 
+LAW_IDEAS = ["a walking rule", "a talking rule", "a food rule", "a clothing rule", "a greeting rule",
+             "a rule about hands and what people hold", "a rule about sounds and noise", "a rule about time",
+             "a rule about animals", "a rule about colours", "a rule about doors and houses", "a rule about weather"]
+
+
 def _pick_theme(history):
     import random
-    kinds = ["umbrella", "balloon", "sword", "phone", "cake", "key", "book", "ball", "flower", "pizza",
-             "hammer", "trophy", "icecream", "sandwich", "coin"]
-    used = " ".join(str(h).lower() for h in history[-12:])
-    fresh = [k for k in kinds if k not in used] or kinds
-    return f"{random.choice(fresh)}s are banned in this town", "street"
+    return random.choice(LAW_IDEAS), "town"
 
 
 def generate_script(cfg, history):
@@ -239,8 +240,8 @@ def generate_script(cfg, history):
     style = cfg.get("style", "facts")
     template = {"story": STORY_PROMPT, "facts": FAST_FACTS_PROMPT}.get(style, FAST_FACTS_PROMPT)
     theme, scene = _pick_theme(history)
-    niche = (f"{theme}. (Any other story is welcome too.) Make it clearly DIFFERENT from the stories "
-             f"already used. General flavour: {cfg['niche']}")
+    niche = (f"Day {cfg.get('_day', 1)}. The Mayor's new law today (invent something fresh; idea type: {theme}). "
+             f"Make it clearly DIFFERENT from earlier laws.")
     prompt = template.format(
         niche=niche, tone=cfg["tone"], language=cfg["language"],
         seconds=cfg["video"]["target_seconds"], words=words,

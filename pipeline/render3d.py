@@ -14,7 +14,7 @@ from mathutils import Vector
 
 from pipeline.characters import HAIR, SHIRT, SKIN, STYLES, normalize
 
-SCENES = ["classroom", "courtroom", "street", "office", "home", "park", "kitchen", "plain"]
+SCENES = ["classroom", "courtroom", "street", "office", "home", "park", "kitchen", "plain", "town"]
 
 # (wall colour, floor colour) pairs for the clean studio backdrop; one is picked per video
 PLAIN_COLORS = [((120, 190, 235), (95, 165, 215)), ((245, 190, 120), (225, 165, 100)),
@@ -83,6 +83,66 @@ def build_scene(name):
         wall, floor = PLAIN_COLORS[PLAIN["idx"] % len(PLAIN_COLORS)]
         _box((60, 60, 0.2), (0, 6, -0.1), _srgb(floor), 0, bucket=b)
         _box((60, 0.3, 40), (0, 12, 19), _srgb(wall), 0, bucket=b).visible_shadow = False
+    elif name == "town":      # THE town: the same village in every video
+        G, P = _srgb((110, 180, 90)), _srgb((205, 200, 190))
+        _box((80, 80, 0.2), (0, 6, -0.1), G, 0, bucket=b)                                    # grass
+        _box((26, 9.0, 0.12), (0, 1.0, 0.0), P, 0, bucket=b)                                 # town square
+        _box((80, 3.2, 0.1), (0, 9.5, 0.02), _srgb((80, 80, 92)), 0, bucket=b)               # main road
+        _box((80, 0.2, 0.12), (0, 9.5, 0.06), _srgb((250, 220, 90)), 0, bucket=b)
+        # town hall with clock tower (back centre)
+        _box((9, 5, 6.5), (0, 16, 3.25), _srgb((238, 222, 190)), 0.06, bucket=b)
+        _box((9.8, 5.6, 0.7), (0, 16, 6.8), _srgb((190, 70, 60)), 0.05, bucket=b)
+        _box((2.4, 2.4, 9.5), (0, 15.2, 4.75), _srgb((225, 205, 170)), 0.06, bucket=b)
+        _box((3.0, 3.0, 1.0), (0, 15.2, 10.0), _srgb((190, 70, 60)), 0.05, bucket=b)
+        _box((1.5, 0.15, 1.5), (0, 13.9, 8.2), _srgb((255, 252, 240)), 0.05, bucket=b)       # clock face
+        _box((0.12, 0.2, 0.55), (0, 13.8, 8.35), INK, 0.01, bucket=b)
+        _box((1.6, 0.15, 2.6), (0, 13.45, 1.3), _srgb((110, 70, 45)), 0.04, bucket=b)        # door
+        for x in (-3, 3):
+            _box((1.1, 0.15, 1.4), (x, 13.45, 3.4), _srgb((170, 220, 255)), 0.03, bucket=b)
+        # houses: two rows left and right + both sides of the square
+        cols = [(230, 120, 90), (240, 200, 90), (110, 160, 230), (200, 110, 190), (120, 200, 150), (240, 150, 160)]
+        spots = [(-9.5, 15), (-14, 15), (9.5, 15), (14, 15), (-16, 8), (-16, 3), (-16, -2), (16, 8), (16, 3), (16, -2),
+                 (-12, 20), (-6, 21), (6, 21), (12, 20)]
+        for i, (x, y) in enumerate(spots):
+            hh = 3.4 + (i % 3) * 1.1
+            c = cols[i % len(cols)]
+            _box((4.0, 3.6, hh), (x, y, hh / 2), _srgb(c), 0.06, bucket=b)
+            _box((4.4, 4.0, 0.45), (x, y, hh + 0.2), _srgb((150, 70, 60)), 0.05, bucket=b)    # roof
+            side = -1 if y < 14 and x > 0 else 1
+            fy = y - 1.85 if y >= 14 else y
+            fx = x + (0 if y >= 14 else (-2.05 if x > 0 else 2.05))
+            if y >= 14:
+                _box((0.9, 0.12, 1.7), (x, fy, 0.85), _srgb((95, 62, 42)), 0.02, bucket=b)
+                _box((1.0, 0.12, 0.9), (x + 1.1, fy, hh * 0.62), _srgb((170, 220, 255)), 0.02, bucket=b)
+            else:
+                _box((0.12, 0.9, 1.7), (fx, y, 0.85), _srgb((95, 62, 42)), 0.02, bucket=b)
+        # fountain
+        _box((3.0, 3.0, 0.5), (8.2, 4.0, 0.25), _srgb((170, 170, 180)), 0.1, bucket=b)
+        _box((2.5, 2.5, 0.3), (8.2, 4.0, 0.5), _srgb((110, 190, 245)), 0.05, bucket=b)
+        _box((0.6, 0.6, 1.6), (8.2, 4.0, 1.2), _srgb((170, 170, 180)), 0.08, bucket=b)
+        # trees, benches, lamp posts, market stall
+        for x, y in ((-7, 7), (5, 7), (-12, 10), (12, 11), (-4, 12), (3.5, 12.5)):
+            _box((0.6, 0.6, 2.4), (x, y, 1.2), _srgb((110, 75, 40)), 0.03, bucket=b)
+            _box((2.6, 2.6, 2.2), (x, y, 3.4), _srgb((55, 150, 70)), 0.25, bucket=b)
+        for x in (-4.5, 4.5):
+            _box((2.2, 0.55, 0.14), (x, 6.0, 0.75), _srgb((150, 100, 60)), 0.02, bucket=b)
+            _box((2.2, 0.14, 0.6), (x, 6.3, 1.1), _srgb((150, 100, 60)), 0.02, bucket=b)
+        for x in (-9, -2.2, 2.2, 9):
+            _box((0.25, 0.25, 4.2), (x, 5.4, 2.1), _srgb((70, 70, 80)), 0.02, bucket=b)
+            _box((0.9, 0.5, 0.3), (x, 5.4, 4.3), _srgb((255, 240, 170)), 0.05, bucket=b)
+        _box((3.0, 1.6, 0.15), (-8.5, 3.5, 2.2), _srgb((220, 70, 70)), 0.03, bucket=b)       # stall awning
+        for sx in (-9.7, -7.3):
+            _box((0.12, 0.12, 2.1), (sx, 3.0, 1.05), _srgb((120, 80, 50)), 0.01, bucket=b)
+        _box((2.6, 1.0, 0.9), (-8.5, 3.6, 0.45), _srgb((150, 100, 60)), 0.03, bucket=b)
+        car = [_box((3.4, 1.7, 1.0), (-1.5, 9.6, 0.7), _srgb((70, 130, 220)), 0.12, bucket=b),
+               _box((1.9, 1.6, 0.8), (-1.3, 9.6, 1.5), _srgb((200, 235, 255)), 0.1, bucket=b)]
+        for wx in (-2.5, -0.5):
+            car.append(_box((0.7, 0.2, 0.7), (wx, 8.8, 0.35), INK, 0.1, bucket=b))
+        for o in car:
+            o["anim"], o["bx"] = "car", o.location.x
+        for cx, cz in ((-6, 17), (3, 19), (9, 16), (-13, 18)):
+            c_ = _box((4.0, 1.5, 1.2), (cx, 26, cz), _srgb((255, 255, 255)), 0.4, bucket=b)
+            c_["anim"], c_["bx"] = "cloud", cx
     elif name == "classroom":
         _room(b, (190, 150, 100), (240, 220, 170), (225, 200, 150))
         _box((6, 0.1, 2.6), (0, 7.8, 3.8), _srgb((30, 90, 60)), 0.04, bucket=b)       # blackboard
@@ -187,7 +247,7 @@ def build_scene(name):
     return b
 
 
-SKY = {"plain": (0.55, 0.6, 0.7), "classroom": (0.8, 0.9, 1.0), "courtroom": (0.8, 0.85, 0.9), "street": (0.95, 0.80, 0.68),
+SKY = {"plain": (0.55, 0.6, 0.7), "town": (0.62, 0.82, 1.0), "classroom": (0.8, 0.9, 1.0), "courtroom": (0.8, 0.85, 0.9), "street": (0.95, 0.80, 0.68),
        "office": (0.85, 0.9, 1.0), "home": (0.9, 0.9, 0.95),
        "park": (0.6, 0.8, 1.0), "kitchen": (0.95, 0.9, 0.8)}
 
@@ -457,7 +517,8 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     PLAIN["on"] = bool(cfg.get("plain_background", True))
     PLAIN["idx"] = sum(ord(ch) for ch in str(script.get("topic", ""))) % len(PLAIN_COLORS)
     SKY["plain"] = _srgb(PLAIN_COLORS[PLAIN["idx"]][0])
-    scenes = {n: build_scene(n) for n in (["plain"] if PLAIN["on"] else SCENES[:-1])}
+    FIXED = bool(cfg.get("fixed_town", True))
+    scenes = {n: build_scene(n) for n in (["town"] if FIXED else ["plain"] if PLAIN["on"] else SCENES[:-2])}
 
     shot_len = float(cfg.get('video', {}).get('render_shot_seconds', 1.1))
 
@@ -466,7 +527,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
             for o in objs:
                 o.hide_render = n != name
         bg = SKY.get(name, (0.8, 0.9, 1.0))
-        if name == "street":            # warm sunset look outdoors, warm lamp-ish light indoors
+        if name in ("street", "town"):  # warm sunset look outdoors, warm lamp-ish light indoors
             sun_obj.data.color, sun_obj.data.energy = (1.0, 0.82, 0.62), 4.4
         else:
             sun_obj.data.color, sun_obj.data.energy = (1.0, 0.97, 0.93), 4.0
@@ -514,7 +575,8 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         e.cx, e.cy, e.phase = cx, 3.4 + 2.4 * row, rnd.uniform(0, 6)
         e.walker = (k % 2 == 0)                       # walkers stroll across; the others stand and react
         e.dirn, e.speed = rnd.choice((-1, 1)), rnd.uniform(0.9, 1.5)
-        e.set_prop(rnd.choice([x for x in PROP_KINDS if x != banned] + [None] * 6))
+        e.set_prop(rnd.choice(PROP_KINDS + [None] * 9))
+        e.px, e.py = cx, e.cy                           # current position (they walk between targets)
         crowd.append(e)
     arrived = {}
     scene_name = "classroom"
@@ -522,7 +584,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     for li, (line, dur) in enumerate(zip(script["lines"], durations)):
         t0 = time.time()
         sname = str(line.get("scene", scene_name)).lower()
-        scene_name = "plain" if PLAIN["on"] else (sname if sname in SCENES else scene_name)
+        scene_name = "town" if FIXED else "plain" if PLAIN["on"] else (sname if sname in SCENES else scene_name)
         show_scene(scene_name)
         who = str(line.get("speaker", "Pete")).strip().lower()
         is_pete = who == "pete" or who not in actors
@@ -595,15 +657,33 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                     o.location.x = ((o["bx"] + 0.6 * T + 14) % 28) - 14
                 elif kind == "car":
                     o.location.x = o["bx"] + ((3.2 * T + 16) % 34) - 16
-            gasp = (excited or (banned and spk.cur_prop == banned)) and t < speech
+            mode = str(line.get("crowd", "calm")).strip().lower()      # calm | angry | cheer
+            gasp = (excited and t < speech) or mode in ("angry", "cheer")
+            dt = 1.0 / fps_line
+            mx = spk.slot_x if not is_pete else 0.0
             for k, e in enumerate(crowd):
-                if e.walker:                       # townspeople walking through the background
-                    x_ = ((e.cx + e.dirn * e.speed * T + 8) % 16) - 8
-                    e.pose(T * 1.0 + e.phase, False, False, True, x_, e.cy, e.dirn * 1.45)
-                else:                              # bystanders react (gasp / cheer) when something happens
-                    cheer = gasp and (k + li) % 4 != 1
-                    e.pose(t + e.phase, cheer, cheer, False, e.cx, e.cy,
-                           -0.25 * (1 if e.cx > 0 else -1) * min(1, abs(e.cx) / 3))
+                if mode == "angry":                 # the whole town storms over to argue with the speaker
+                    tx = -4.4 + 8.8 * (k + 0.5) / len(crowd)
+                    ty = 1.7 + 1.2 * (k % 2)
+                elif e.walker and mode == "calm":   # townspeople strolling through the square
+                    tx, ty = ((e.cx + e.dirn * e.speed * T + 9) % 18) - 9, e.cy
+                else:
+                    tx, ty = (e.px, e.py) if mode == "cheer" else (e.cx, e.cy)
+                dx, dy = tx - e.px, ty - e.py
+                dist = math.hypot(dx, dy)
+                step = min(dist, (3.4 if mode == "angry" else e.speed * 1.2) * dt)
+                if dist > 1e-4:
+                    e.px += dx / dist * step
+                    e.py += dy / dist * step
+                moving = step / dt > 0.5
+                if moving:
+                    yaw = math.atan2(dx, -dy)
+                elif mode == "angry":
+                    yaw = max(-0.6, min(0.6, math.atan2(mx - e.px, max(e.py, 0.5))))
+                else:
+                    yaw = -0.25 * (1 if e.px > 0 else -1) * min(1, abs(e.px) / 3)
+                shout = (mode == "angry") or (gasp and (k + li) % 4 != 1)
+                e.pose(T + e.phase, shout and not moving, shout and not moving, moving, e.px, e.py, yaw)
             sc.render.filepath = str(fdir / f"f_{f:04d}.png")
             bpy.ops.render.render(write_still=True)
         if not is_pete:

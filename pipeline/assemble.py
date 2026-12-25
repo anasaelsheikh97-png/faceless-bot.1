@@ -107,10 +107,16 @@ def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=Non
     cmd = ["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip), "-i", str(audio)]
     if overlays:     # [(png, start, end, y_fraction)] pop-in cards (rule card, TWIST banner)
         parts, last, n = [base + "[bg]"], "bg", 2
-        for png, a, b, yf in overlays:
+        for item in overlays:
+            png, a, b, yf = item[:4]
+            static = len(item) > 4 and item[4]
+            wf = item[5] if len(item) > 5 else 0.80
             cmd += ["-loop", "1", "-i", str(png)]
-            pop = f"min((t-{a:.2f})/0.18,1)"
-            parts.append(f"[{n}:v]format=rgba,scale=w='{int(w * 0.80)}*(0.6+0.4*{pop})':h=-1:eval=frame[ov{n}]")
+            if static:      # always-on label (no pop-in)
+                parts.append(f"[{n}:v]format=rgba,scale=w={int(w * wf)}:h=-1[ov{n}]")
+            else:
+                pop = f"min((t-{a:.2f})/0.18,1)"
+                parts.append(f"[{n}:v]format=rgba,scale=w='{int(w * wf)}*(0.6+0.4*{pop})':h=-1:eval=frame[ov{n}]")
             parts.append(f"[{last}][ov{n}]overlay=x=(W-w)/2:y=H*{yf}-h/2:"
                          f"enable='between(t,{a:.2f},{b:.2f})'[o{n}]")
             last, n = f"o{n}", n + 1
