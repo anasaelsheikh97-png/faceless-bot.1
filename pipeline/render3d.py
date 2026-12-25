@@ -532,6 +532,11 @@ def _setup(width, height, samples):
     sc.render.resolution_x, sc.render.resolution_y = width, height
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = "PNG"
+    try:                                   # AgX/Filmic washes blue skies out to lilac/pink: use true colours
+        sc.view_settings.view_transform = "Standard"
+        sc.view_settings.look = "None"
+    except Exception:
+        pass
     bpy.ops.object.camera_add(location=(0, -10.5, 3.0), rotation=(math.radians(88.5), 0, 0))
     cam = bpy.context.object
     cam.data.lens = 38
@@ -578,7 +583,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                 o.hide_render = n != name
         bg = SKY.get(name, (0.8, 0.9, 1.0))
         if name in ("street", "town"):  # warm sunset look outdoors, warm lamp-ish light indoors
-            sun_obj.data.color, sun_obj.data.energy = (1.0, 0.82, 0.62), 4.4
+            sun_obj.data.color, sun_obj.data.energy = (1.0, 0.93, 0.82), 3.6
         else:
             sun_obj.data.color, sun_obj.data.energy = (1.0, 0.97, 0.93), 4.0
         nt = sc.world.node_tree
@@ -667,25 +672,28 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
             act = acts[int(t / 1.3) % len(acts)] if acts else None     # "spin+highfive" alternates
             if time.time() - t_start > hard_limit:
                 raise RuntimeError("3D render is too slow on this machine")
-            # camera: a new angle every ~1 s (cheap: the total frame count is unchanged)
-            p_ = f / max(frames - 1, 1)
+            # camera: a new angle every shot, and the camera keeps MOVING inside every shot
+            # (orbit + dolly + crane at constant speed), with wide shots of the whole crowd in between
             shake = (0.05 * math.sin(37 * t) if (excited and t < speech) else 0.0)
             shot = int(t / shot_len)
+            sp_ = (t % shot_len) / shot_len
             sx = 0.0 if is_pete else spk.slot_x
             py = -3.2 if is_pete else 0.0
-            k = (li + shot) % 6
-            sp_ = (t % shot_len) / shot_len          # slow push-in inside each shot
+            # angle0, angle1 (deg around the target), radius0, radius1, height0, height1, target z, crowd?
             presets = [
-                ((sx * 0.9, py - 7.4 + 0.6 * sp_, 3.3), (sx, py, 3.3)),          # close front
-                ((sx * 0.3, py - 10.9 + 0.6 * sp_, 3.0), (sx * 0.5, py, 3.0)),   # wide
-                ((sx - 3.2, py - 6.8 + 0.5 * sp_, 2.6), (sx, py, 3.3)),          # side left
-                ((sx * 0.3, py - 10.5 + 0.5 * sp_, 5.4), (sx * 0.4, py, 2.6)),   # high wide
-                ((sx + 3.2, py - 6.8 + 0.5 * sp_, 2.6), (sx, py, 3.3)),          # side right
-                ((sx, py - 6.2 + 0.5 * sp_, 0.9), (sx, py, 3.5)),                # low hero angle
+                (-38, -8, 8.2, 6.0, 3.0, 3.5, 3.3, False),     # swing in towards the speaker
+                (16, -16, 12.8, 11.0, 4.6, 5.0, 2.4, True),    # wide: the whole crowd, slow sweep
+                (58, 26, 8.4, 7.0, 2.6, 3.0, 3.3, False),      # orbit from the side
+                (-6, 9, 12.5, 10.2, 7.8, 4.6, 2.3, True),      # crane down over the crowd
+                (-58, -26, 8.4, 7.0, 2.6, 3.0, 3.3, False),    # orbit from the other side
+                (14, -12, 7.0, 5.4, 0.9, 1.6, 3.5, False),     # low hero angle, rising
             ]
-            loc, tgt = presets[k]
-            cam.location = (loc[0] + shake, loc[1], loc[2])
-            d_ = Vector(tgt) - Vector(cam.location)
+            a0, a1, r0, r1, h0, h1, tz, wide = presets[(li + shot) % 6]
+            ang = math.radians(a0 + (a1 - a0) * sp_)
+            rad, hgt = r0 + (r1 - r0) * sp_, h0 + (h1 - h0) * sp_
+            tx, ty = (0.2 * sx, 2.0) if wide else (sx, py)
+            cam.location = (tx + rad * math.sin(ang) + shake, ty - rad * math.cos(ang), hgt)
+            d_ = Vector((tx, ty, tz)) - Vector(cam.location)
             cam.rotation_euler = d_.to_track_quat('-Z', 'Y').to_euler()
             if is_pete:
                 spk.pose(t, t < speech, excited, False, 0.0, -3.2, 0.0, act if act != 'backwards' else None)
@@ -763,11 +771,18 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         spf = spf_now if spf is None else 0.5 * spf + 0.5 * spf_now
         mp4 = workdir / f"clip3d_{li}.mp4"
         w, h = v["width"], v["height"]
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps_line),
-                        "-i", str(fdir / "f_%04d.png"), "-vf",
-                        f"scale={w}:{h}:flags=lanczos,fps=30", "-c:v", "libx264",
-                        "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "18", str(mp4)],
-                       check=True)
+        enc = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "18", str(mp4)]
+        src = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps_line), "-i", str(fdir / "f_%04d.png")]
+        up = f"scale={w}:{h}:flags=lanczos"
+        smooth = (f"minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:"
+                  f"scd=fdiff:scd_threshold=8,{up}")
+        try:                      # rendered at a low fps (slow Cycles) -> motion-interpolated up to a smooth 30 fps
+            if not v.get("interpolate_30fps", True):
+                raise RuntimeError("interpolation off")
+            subprocess.run(src + ["-vf", smooth] + enc, check=True, timeout=900)
+        except Exception as e_:
+            print(f"  interpolation skipped ({type(e_).__name__}); plain 30 fps", flush=True)
+            subprocess.run(src + ["-vf", f"{up},fps=30"] + enc, check=True)
         print(f"3D line {li + 1}/{len(durations)}: {frames} frames at {fps_line} fps, {spf_now:.1f}s/frame, "
               f"{(time.time() - t_start) / 60:.0f} min elapsed", flush=True)
         clips.append(mp4)

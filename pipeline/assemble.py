@@ -40,12 +40,12 @@ def audio_duration(path):
     return float(out.stdout.strip())
 
 
-def _chunks(text, max_chars=16):
-    """Split narration into short caption chunks of 1-3 words."""
+def _chunks(text, max_chars=24):
+    """Split narration into caption chunks of 2-4 words (easier to read than 1-3)."""
     words = re.sub(r"\s+", " ", text).strip().split(" ")
     out, cur = [], []
     for w in words:
-        if cur and (len(" ".join(cur + [w])) > max_chars or len(cur) >= 3):
+        if cur and (len(" ".join(cur + [w])) > max_chars or len(cur) >= 4):
             out.append(cur)
             cur = []
         cur.append(w)

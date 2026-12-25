@@ -59,9 +59,12 @@ Rules:
 - Cast: Pete (narrator), Mia (kid girl) and the Mayor are ALWAYS in the story. You may add 1 or 2 other
   characters (baker, police officer, grumpy neighbour...). The "characters" list only needs the EXTRA ones
   (Mia and the Mayor already have fixed looks, you may still give them a "holds" item).
+- STORY SHAPE (keep it simple, ONE problem only, never a second law): 1) the Mayor announces the law, 2) Mia tries it and
+  something funny goes wrong, 3) the Mayor makes it worse, 4) the townspeople argue, 5) one clear funny solution or
+  twist, 6) the last line loops back into line 1.
 - Each line has "crowd": "calm" (normal), "angry" (the townspeople storm over and argue) or "cheer".
   Use "angry" for at least 3 lines in the middle, then "calm" or "cheer" for the ending.
-- Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration (Pete) and dialogue.
+- Write {lines} very short lines, 6 to 9 words each, one beat per line. Mix narration (Pete) and dialogue.
   "speaker" MUST be exactly Pete, Mia, Mayor or one of the extra character names (never "Everyone"/"Crowd").
 - A line may add "prop" to hand the speaker an item. Allowed items (use ONLY these): umbrella, balloon, sword,
   phone, cake, key, book, ball, flower, pizza, hammer, trophy, icecream, sandwich, coin.
@@ -106,7 +109,7 @@ Rules:
   situation) that makes people stay. No greetings, no slow intro.
 - Cast: 2 or 3 characters with different names and personalities, plus the narrator "Pete" who tells the story.
   Each character has a distinct look and a "holds" item.
-- Write {lines} very short lines, MAX 9 words each, one beat per line. Mix narration and dialogue.
+- Write {lines} very short lines, 6 to 9 words each, one beat per line. Mix narration and dialogue.
   "speaker" MUST be exactly one of the character names or "Pete" (never "Everyone" or other labels).
 - A line may add "prop" to hand the speaker a different item from that point on.
 - Allowed items for "holds" / "prop" (use ONLY these): umbrella, balloon, sword, phone, cake, key, book, ball,
@@ -134,7 +137,7 @@ Return ONLY JSON in this shape:
 
 FAST_FACTS_PROMPT = PROMPT.replace(
     "- Split the narration into 5-8 short lines, one idea per line.",
-    "- Split the narration into {lines} very short lines, MAX 9 words each, one idea per line (fast cuts).",
+    "- Split the narration into {lines} very short lines, 6 to 9 words each, one idea per line (fast cuts).",
 ).replace("- Last line should invite", "- Add a surprising twist near the end.\n- Last line should invite")
 
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
@@ -323,20 +326,36 @@ def generate_script(cfg, history):
         providers.append(("Anthropic", _ask_anthropic))
     if not providers:
         raise RuntimeError("No AI key set. Add GROQ_API_KEY (or GEMINI_API_KEY / ANTHROPIC_API_KEY).")
-    text, errors = None, []
-    for name, ask in providers:
+    want = int(cfg["video"].get("lines", 12))
+    best = None
+    for attempt in range(3):                      # the model often writes fewer lines than asked: ask again
+        text, errors = None, []
+        for name, ask in providers:
+            try:
+                text = ask(cfg, prompt)
+                print(f"Script written by {name}", flush=True)
+                break
+            except Exception as e:  # move on to the next provider
+                errors.append(f"{name}: {e}")
+                print(f"{name} failed: {e}", flush=True)
+        if text is None:
+            raise RuntimeError("All AI providers failed: " + " | ".join(errors))
+        match = re.search(r"\{.*\}", text, re.S)
+        if not match:
+            if attempt == 2 and best is None:
+                raise RuntimeError(f"No JSON in model reply: {text[:200]}")
+            continue
         try:
-            text = ask(cfg, prompt)
-            print(f"Script written by {name}", flush=True)
+            data = json.loads(match.group(0))
+        except Exception:
+            continue
+        if not data.get("lines"):
+            continue
+        if best is None or len(data["lines"]) > len(best["lines"]):
+            best = data
+        if len(best["lines"]) >= want - 1:
             break
-        except Exception as e:  # move on to the next provider
-            errors.append(f"{name}: {e}")
-            print(f"{name} failed: {e}", flush=True)
-    if text is None:
-        raise RuntimeError("All AI providers failed: " + " | ".join(errors))
-    match = re.search(r"\{.*\}", text, re.S)
-    if not match:
-        raise RuntimeError(f"No JSON in model reply: {text[:200]}")
-    data = json.loads(match.group(0))
-    assert data["lines"], "Script has no lines"
+        print(f"Only {len(best['lines'])} lines (wanted {want}); asking again", flush=True)
+    assert best and best["lines"], "Script has no lines"
+    data = best
     return data
