@@ -211,5 +211,45 @@
     "holds": "balloon"
    }
   ]
+ },
+ {
+  "date": "20261226-1113",
+  "format": "open",
+  "video": "SStaauWLJ7w",
+  "topic": "Lost Golden Key Adventure",
+  "backdrop": 2,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "leo": "Orus|1.04|1.07",
+   "zara": "Kore|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": "balloon"
+   },
+   {
+    "name": "Leo",
+    "age": "teen",
+    "gender": "m",
+    "holds": "sword"
+   },
+   {
+    "name": "Zara",
+    "age": "adult",
+    "gender": "f",
+    "holds": "phone"
+   },
+   {
+    "name": "Pete",
+    "age": "adult",
+    "gender": "m",
+    "holds": "key"
+   }
+  ]
  }
 ]
