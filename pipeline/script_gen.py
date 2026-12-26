@@ -218,7 +218,10 @@ def _groq_headers():
 
 
 def _groq_call(model, prompt, strict=True):
-    body = {"model": model, "temperature": 0.9, "messages": [{"role": "user", "content": prompt}]}
+    body = {"model": model, "temperature": 0.9, "max_tokens": 8000,
+            "messages": [{"role": "user", "content": prompt}]}
+    if "gpt-oss" in model:           # reasoning model: without this it can spend everything thinking and reply with nothing
+        body["reasoning_effort"] = "low"
     if strict:                       # strict JSON mode sometimes rejects a long script: then we retry without it
         body["response_format"] = {"type": "json_object"}
     return requests.post(f"{GROQ_BASE}/chat/completions", headers=_groq_headers(), json=body, timeout=90)
@@ -262,18 +265,25 @@ def _try_groq(model, prompt, tries):
 
 def _ask_groq(cfg, prompt):
     configured = cfg["models"].get("groq_model", "llama-3.3-70b-versatile")
-    r = _try_groq(configured, prompt, tries=3)
-    if r is None:
-        for alt in _groq_models()[:3]:
-            if alt == configured:
-                continue
-            print(f"Trying Groq model {alt}", flush=True)
-            r = _try_groq(alt, prompt, tries=2)
-            if r is not None:
-                break
-    if r is None:
-        raise RuntimeError("Groq did not answer (busy or model unavailable)")
-    return r.json()["choices"][0]["message"]["content"]
+    order = [configured] + [m for m in _groq_models_safe() if m != configured][:4]
+    for i, model in enumerate(order):
+        if i:
+            print(f"Trying Groq model {model}", flush=True)
+        r = _try_groq(model, prompt, tries=2 if i else 3)
+        if r is None:
+            continue
+        text = (r.json()["choices"][0]["message"].get("content") or "").strip()
+        if text:
+            return text
+        print(f"groq {model}: empty reply", flush=True)      # try the next model
+    raise RuntimeError("Groq did not answer (busy, unavailable or empty reply)")
+
+
+def _groq_models_safe():
+    try:
+        return _groq_models()
+    except Exception:
+        return []
 
 
 def _ask_anthropic(cfg, prompt):
