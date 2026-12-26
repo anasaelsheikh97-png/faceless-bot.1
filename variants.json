@@ -251,5 +251,39 @@
     "holds": "key"
    }
   ]
+ },
+ {
+  "date": "20261226-1746",
+  "format": "open",
+  "video": "L7-7O7BshDk",
+  "topic": "Kindness Blooms",
+  "backdrop": 1,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "zoe": "Zephyr|1.04|1.07",
+   "max": "Umbriel|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Pete",
+    "age": "adult",
+    "gender": "m",
+    "holds": "book"
+   },
+   {
+    "name": "Zoe",
+    "age": "teen",
+    "gender": "f",
+    "holds": "balloon"
+   },
+   {
+    "name": "Max",
+    "age": "adult",
+    "gender": "m",
+    "holds": "flower"
+   }
+  ]
  }
 ]
