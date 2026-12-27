@@ -289,7 +289,7 @@ def _groq_models_safe():
 def _ask_anthropic(cfg, prompt):
     import anthropic
     msg = anthropic.Anthropic().messages.create(
-        model=cfg["models"]["script_model"], max_tokens=1500,
+        model=cfg["models"]["script_model"], max_tokens=6000,
         messages=[{"role": "user", "content": prompt}],
     )
     return msg.content[0].text
@@ -376,3 +376,29 @@ def generate_script(cfg, history):
     assert best and best["lines"], "Script has no lines"
     data = best
     return data
+
+
+def ask_llm(cfg, prompt):
+    """Any text answer from the first provider that works (Groq -> Gemini -> Anthropic). Used by the long-form videos."""
+    providers = []
+    if os.environ.get("GROQ_API_KEY"):
+        providers.append(("Groq", _ask_groq))
+    if os.environ.get("GEMINI_API_KEY"):
+        providers.append(("Gemini", _ask_gemini))
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        providers.append(("Anthropic", _ask_anthropic))
+    if not providers:
+        raise RuntimeError("No AI key set.")
+    errors = []
+    for attempt in range(3):
+        for name, ask in providers:
+            try:
+                text = ask(cfg, prompt)
+                if text and text.strip():
+                    return text
+                errors.append(f"{name}: empty")
+            except Exception as e:
+                errors.append(f"{name}: {str(e)[:120]}")
+                print(f"{name} failed: {str(e)[:160]}", flush=True)
+        time.sleep(20)
+    raise RuntimeError("All AI providers failed: " + " | ".join(errors[-4:]))

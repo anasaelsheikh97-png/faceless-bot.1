@@ -7,8 +7,8 @@ All helpers come from render3d (passed in) so this file has no import cycle.
 """
 import math
 
-import bmesh
 import bpy
+import bmesh
 
 # palette (sRGB 0-255)
 WALLS = [(246, 228, 190), (240, 150, 130), (250, 214, 120), (150, 195, 240), (160, 215, 175), (205, 172, 232)]
