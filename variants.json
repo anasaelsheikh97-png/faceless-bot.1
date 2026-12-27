@@ -325,5 +325,39 @@
     "holds": "badge"
    }
   ]
+ },
+ {
+  "date": "20261227-1107",
+  "format": "open",
+  "video": "krfgXKoD904",
+  "topic": "Mysterious Phone Call",
+  "backdrop": 2,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "lena": "Zephyr|1.04|1.07",
+   "max": "Iapetus|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Lena",
+    "age": "teen",
+    "gender": "f",
+    "holds": "phone"
+   },
+   {
+    "name": "Max",
+    "age": "adult",
+    "gender": "m",
+    "holds": "balloon"
+   },
+   {
+    "name": "Pete",
+    "age": "old",
+    "gender": "m",
+    "holds": "book"
+   }
+  ]
  }
 ]
