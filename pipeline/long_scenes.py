@@ -240,12 +240,22 @@ def aim(cam, loc, tgt, lens=30):
 SAND = (222, 184, 120)
 
 
+_DUNE_AMP = [1.0]
+
+
+def dune_h(X, Y, amp=None):
+    amp = _DUNE_AMP[0] if amp is None else amp
+    a = 1 - np.abs(np.sin(0.045 * X + 1.3 * np.sin(0.02 * Y) + 0.7))
+    b = 1 - np.abs(np.sin(0.09 * X - 0.05 * Y + 2.0))
+    c = np.sin(0.17 * X + 0.11 * Y) * 0.25
+    return amp * (5.5 * a + 1.6 * b + c) - 2.0 + 0.012 * np.maximum(np.abs(Y) - 40, 0)
+
+
 def dunes(size=400, res=260, color=SAND, amp=1.0, tint=None):
+    _DUNE_AMP[0] = amp
+
     def fn(X, Y):
-        a = 1 - np.abs(np.sin(0.045 * X + 1.3 * np.sin(0.02 * Y) + 0.7))
-        b = 1 - np.abs(np.sin(0.09 * X - 0.05 * Y + 2.0))
-        c = np.sin(0.17 * X + 0.11 * Y) * 0.25
-        return amp * (5.5 * a + 1.6 * b + c) - 2.0 + 0.012 * np.maximum(np.abs(Y) - 40, 0)
+        return dune_h(X, Y, amp)
 
     def col(X, Y, Z):
         t = np.clip((Z + 2) / 8, 0, 1)
@@ -258,24 +268,67 @@ def dunes(size=400, res=260, color=SAND, amp=1.0, tint=None):
     return terrain(fn, size, res, color_fn=col, rough=0.95)
 
 
+def _tube(pts, radii, color, sides=10, **kw):
+    """smooth tapered tube along a list of points"""
+    verts, faces = [], []
+    n = len(pts)
+    for i, (pt, rad) in enumerate(zip(pts, radii)):
+        d = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        ref = Vector((1, 0, 0)) if abs(d.x) < 0.9 else Vector((0, 1, 0))
+        u = d.cross(ref).normalized()
+        v = d.cross(u).normalized()
+        for k in range(sides):
+            a = 6.2832 * k / sides
+            verts.append(pt + (u * math.cos(a) + v * math.sin(a)) * rad)
+    for i in range(n - 1):
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            faces.append((i * sides + k, i * sides + k2, (i + 1) * sides + k2, (i + 1) * sides + k))
+    o = mesh(verts, faces, color, **kw)
+    for poly in o.data.polygons:
+        poly.use_smooth = True
+    return o
+
+
+def _frond(base, ang, length, droop, width, color, rng):
+    """one curved palm leaf: a bent, tapered blade with a pointed tip"""
+    steps = 9
+    dirv = Vector((math.cos(ang), math.sin(ang), 0))
+    side = Vector((-math.sin(ang), math.cos(ang), 0))
+    verts, faces = [], []
+    for i in range(steps + 1):
+        t = i / steps
+        pos = base + dirv * (length * t) + Vector((0, 0, 1)) * (length * (0.55 * t - droop * t * t))
+        w = width * math.sin(math.pi * min(1.0, t * 0.9 + 0.08)) * (1 - 0.3 * t)
+        verts.append(pos + side * w)
+        verts.append(pos - side * w)
+    for i in range(steps):
+        faces.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
+    o = mesh(verts, faces, color, rough=0.55)
+    for poly in o.data.polygons:
+        poly.use_smooth = True
+    return o
+
+
 def palm(x, y, s=1.0, z=0.0, lean=0.25, rng=None):
     rng = rng or random
-    top = Vector((x, y, z))
     ang = rng.uniform(0, 6.28)
-    segs = 7
-    for i in range(segs):
-        t = i / segs
-        p = Vector((x + math.cos(ang) * lean * s * (t ** 1.5) * 3, y + math.sin(ang) * lean * s * (t ** 1.5) * 3,
-                    z + t * 5.5 * s))
-        cyl(0.19 * s * (1 - 0.3 * t), 0.95 * s, p + Vector((0, 0, 0.45 * s)), (140, 100, 62), verts=8, rough=0.9)
-        top = p + Vector((0, 0, 0.9 * s))
-    for k in range(9):
-        a = k * 6.28 / 9 + rng.uniform(-0.15, 0.15)
-        fr = ball(1.0, top + Vector((math.cos(a) * 1.5 * s, math.sin(a) * 1.5 * s, -0.25 * s)),
-                  (50 + rng.randint(0, 25), 130 + rng.randint(0, 30), 60), scale=(1.9 * s, 0.2 * s, 0.05 * s), rough=0.6)
-        fr.rotation_euler = (0, math.radians(18), a)
-    for k in range(3):
-        ball(0.22 * s, top + Vector((0.2 * s * k - 0.2 * s, 0.15 * s, -0.4 * s)), (160, 100, 40))
+    height = 6.2 * s
+    bend = (0.9 + lean * 3) * s
+    pts, radii = [], []
+    for i in range(13):
+        t = i / 12
+        pts.append(Vector((x + math.cos(ang) * bend * t * t, y + math.sin(ang) * bend * t * t, z + height * t)))
+        radii.append(s * (0.26 - 0.11 * t + (0.08 * (1 - t) ** 6)))
+    _tube(pts, radii, (128, 92, 58), sides=10, rough=0.95)
+    top = pts[-1]
+    for k in range(12):
+        a = k * 6.28 / 12 + rng.uniform(-0.2, 0.2)
+        col = (44 + rng.randint(0, 25), 120 + rng.randint(0, 35), 52 + rng.randint(0, 15))
+        _frond(top + Vector((0, 0, 0.05 * s)), a, rng.uniform(2.9, 3.6) * s, rng.uniform(0.7, 1.15), 0.28 * s, col, rng)
+    for k in range(4):
+        a = rng.uniform(0, 6.28)
+        ball(0.2 * s, top + Vector((math.cos(a) * 0.35 * s, math.sin(a) * 0.35 * s, -0.45 * s)), (150, 92, 40), rough=0.7)
 
 
 def tree(x, y, s=1.0, z=0.0, fruit=None):
@@ -288,18 +341,23 @@ def tree(x, y, s=1.0, z=0.0, fruit=None):
             ball(0.16 * s, (x + math.cos(a) * 1.5 * s, y + math.sin(a) * 1.5 * s, z + (2.4 + 0.2 * (k % 3)) * s), fruit)
 
 
-def camel(x, y, rot=0.0, s=1.0, col=(196, 150, 96)):
+def camel(x, y, rot=0.0, s=1.0, col=(196, 150, 96), z=0.0):
+    """a simple but smooth camel facing +x (rot turns it)"""
     e = bpy.data.objects.new("c", None)
     bpy.context.collection.objects.link(e)
-    e.location, e.rotation_euler = (x, y, 0), (0, 0, rot)
-    parts = [box((2.4 * s, 0.9 * s, 1.0 * s), (0, 0, 1.9 * s), col, 0.15 * s), ball(0.5 * s, (0.1 * s, 0, 2.6 * s), col, (1, 0.9, 1.0)),
-             box((0.35 * s, 0.35 * s, 1.5 * s), (1.35 * s, 0, 2.6 * s), col, 0.08 * s, rot=(0, math.radians(-25), 0)),
-             box((0.8 * s, 0.4 * s, 0.4 * s), (1.75 * s, 0, 3.35 * s), col, 0.1 * s)]
-    for lx in (-0.9, 0.9):
-        for ly in (-0.3, 0.3):
-            parts.append(box((0.22 * s, 0.22 * s, 1.5 * s), (lx * s, ly * s, 0.75 * s), col, 0.05 * s))
-    for p in parts:
-        p.parent = e
+    e.location, e.rotation_euler = (x, y, z), (0, 0, rot)
+    V = lambda a_, b_, c_: Vector((a_ * s, b_ * s, c_ * s))
+    dark = tuple(int(c * 0.88) for c in col)
+    parts = [ball(1.0, V(0, 0, 2.15), col, scale=(1.55 * s, 0.62 * s, 0.68 * s), rough=0.9),
+             ball(0.55, V(-0.35, 0, 2.95), col, scale=(1.0 * s, 0.85 * s, 1.0 * s), rough=0.9),
+             _tube([V(1.05, 0, 2.3), V(1.45, 0, 2.85), V(1.75, 0, 3.45), V(1.95, 0, 3.7)], [0.34 * s, 0.26 * s, 0.2 * s, 0.17 * s], col, sides=9, rough=0.9),
+             ball(0.3, V(2.25, 0, 3.72), col, scale=(1.6 * s, 0.8 * s, 0.75 * s), rough=0.9),
+             _tube([V(-1.4, 0, 2.3), V(-1.75, 0, 1.9), V(-1.8, 0, 1.3)], [0.07 * s, 0.05 * s, 0.04 * s], dark, sides=6)]
+    for lx in (-0.95, 0.95):
+        for ly in (-0.32, 0.32):
+            parts.append(_tube([V(lx, ly, 1.75), V(lx + 0.03, ly, 0.9), V(lx, ly, 0.05)], [0.17 * s, 0.11 * s, 0.09 * s], dark, sides=8, rough=0.9))
+    for p_ in parts:
+        p_.parent = e
     return e
 
 
@@ -312,10 +370,18 @@ def tent(x, y, s=1.0, col=(185, 80, 62), rot=0.0):
 def rocks(n, area, color=(130, 120, 110), seed=1, smax=1.6, z=0.0):
     r = random.Random(seed)
     for _ in range(n):
-        s = r.uniform(0.4, smax)
-        o = ball(s, (r.uniform(*area[0]), r.uniform(*area[1]), z + s * 0.25), tuple(int(c * r.uniform(0.85, 1.1)) for c in color),
-                 scale=(1, r.uniform(0.7, 1.2), 0.65), smooth=False, rough=0.95)
-        o.rotation_euler = (0, 0, r.uniform(0, 6))
+        s_ = r.uniform(0.4, smax)
+        col = tuple(int(c * r.uniform(0.8, 1.12)) for c in color)
+        o = ball(s_, (r.uniform(*area[0]), r.uniform(*area[1]), z + s_ * 0.05), col,
+                 scale=(r.uniform(1.0, 1.5), r.uniform(0.7, 1.2), r.uniform(0.35, 0.6)), smooth=False, rough=0.97)
+        # roughen the surface so it reads as stone, not as an egg
+        rr = random.Random(r.random())
+        for v in o.data.vertices:
+            k = 1 + rr.uniform(-0.18, 0.18)
+            v.co.x *= k
+            v.co.y *= k
+            v.co.z *= k
+        o.rotation_euler = (r.uniform(-0.15, 0.15), r.uniform(-0.15, 0.15), r.uniform(0, 6))
 
 
 def moon(loc, r=3.0, crescent=True):
@@ -365,7 +431,14 @@ def build(kind, variant, w, h, samples):
                 cone(0.45, 1.0, (0, -2, 0.5), (255, 140, 40), verts=7, emit=18.0)
         if kind in ("desert_day", "desert_sunset"):
             for i in range(3 + variant % 3):
-                camel(-30 + i * 5.5 + r.uniform(-1, 1), 55 + r.uniform(-2, 2) - i * 0.5, 0.0, 1.0)
+                cx_, cy_ = -9 + i * 4.8 + r.uniform(-0.8, 0.8), 24 + r.uniform(-1.5, 1.5) - i * 1.2
+                camel(cx_, cy_, 0.0, 1.45, z=float(dune_h(cx_, cy_)) - 0.1)
+            for k in range(6):
+                rx_, ry_ = r.uniform(-16, 16), r.uniform(2, 14)
+                rocks(1, ((rx_, rx_), (ry_, ry_)), (170, 140, 105) if not sunset else (150, 105, 80), variant * 10 + k, 1.0,
+                      z=float(dune_h(rx_, ry_)) - 0.05)
+            px_, py_ = 14 * side, 30
+            palm(px_, py_, 1.1, z=float(dune_h(px_, py_)) - 0.3, rng=r)
         if kind == "stars":
             aim(cam, (0, -34, 4.0), (0, 60, 13), 30)
         else:
@@ -374,10 +447,23 @@ def build(kind, variant, w, h, samples):
         sky(sc, (205, 228, 245), (80, 145, 210))
         sun(45, 150 * side, (255, 244, 225), 4.5, 1.8)
         dunes(amp=0.8)
-        ball(1.0, (0, 14, -0.9), (40, 130, 175), scale=(10, 6, 0.1), rough=0.05)
+        pr = random.Random(variant)
+        ring = [(0.0, 0.0)] + [(math.cos(a_) * (9 + 0.8 * math.sin(3 * a_ + variant) + 0.5 * math.sin(5 * a_)), math.sin(a_) * (5.5 + 0.5 * math.sin(4 * a_ + 1) + 0.3 * math.sin(7 * a_)))
+                               for a_ in [k * 6.2832 / 48 for k in range(48)]]
+        pv = [(14 + 0, 0, 0)]
+        pverts = [(0 + px_, 14 + py_, -0.12) for px_, py_ in ring]
+        pfaces = [(0, 1 + k, 1 + (k + 1) % 48) for k in range(48)]
+        pond = mesh(pverts, pfaces, (38, 125, 170), rough=0.04)
+        pond.visible_shadow = False
+        shore = [(math.cos(a_) * (10.5 + pr.uniform(-0.6, 0.6)), 14 + math.sin(a_) * (6.7 + pr.uniform(-0.4, 0.4)))
+                 for a_ in [k * 6.2832 / 40 for k in range(40)]]
+        for sx_, sy_ in shore[::2]:
+            for _ in range(3):
+                ball(0.12, (sx_ + pr.uniform(-0.3, 0.3), sy_ + pr.uniform(-0.3, 0.3), 0.25), (70, 130, 55), scale=(0.35, 0.35, 3.0), rough=0.8)
         for i, (px, py) in enumerate(((-8, 18), (7, 20), (-12, 10), (11, 11), (2, 24), (-3, 22))):
             palm(px, py, 0.9 + 0.2 * (i % 3), z=-0.4, rng=r)
-        rocks(8, ((-14, 14), (6, 20)), (150, 135, 110), variant)
+        rocks(4, ((-16, -11), (8, 22)), (150, 135, 110), variant)
+        rocks(4, ((11, 16), (8, 22)), (150, 135, 110), variant + 5)
         aim(cam, (sway * 8, -8, 3.5), (0, 16, 3.0), 30)
     elif kind == "mountain":
         sunset = variant % 2 == 0

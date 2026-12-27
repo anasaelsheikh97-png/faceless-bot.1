@@ -2,6 +2,7 @@
 Arabic captions (shaped right-to-left by ffmpeg) and the narration; scenes joined with short dips."""
 import math
 import re
+import unicodedata
 import subprocess
 from pathlib import Path
 
@@ -40,6 +41,7 @@ def _wrap(words, width=40):
 
 def chunks(text, max_words=9):
     """caption chunks: break at punctuation first, then at max_words."""
+    text = "".join(ch for ch in str(text) if unicodedata.category(ch) not in ("Cf", "Cc", "Co", "Cs") or ch in " \n")
     parts = [p for p in re.split(r"(?<=[\.\!\?،؛:؟,])\s+", text.strip()) if p]
     out = []
     for p in parts:

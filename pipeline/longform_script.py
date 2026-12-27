@@ -3,6 +3,7 @@ Three calls (opening / middle / ending) keep every answer short enough for the f
 call removes anything that is not in the sources."""
 import json
 import re
+import unicodedata
 
 from pipeline.script_gen import ask_llm
 
@@ -106,6 +107,7 @@ def _clean(t):
     t = str(t).replace("ﷺ", "صلى الله عليه وسلم").replace("ﷻ", "")
     t = re.sub(r"[A-Za-z]+", "", t)                         # no Latin letters (the voice would read them badly)
     t = re.sub(r"[\U00010000-\U0010ffff\u2600-\u27bf]", "", t)
+    t = "".join(ch for ch in t if unicodedata.category(ch) not in ("Cf", "Cc", "Co", "Cs") or ch in " ")
     t = re.sub(r"\s+", " ", t).strip()
     return t
 
