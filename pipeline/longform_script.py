@@ -21,6 +21,12 @@ MAKE IT EASY TO FOLLOW (most important)
 - Say the main idea in different simple words more than once, like a teacher speaking to a child.
 - Finish with ONE simple lesson (at most two), explained in plain words.
 
+GROWTH RULES (what makes people stay and share)
+- Name the viewer: scene 1 speaks to a clear person ("هل تشعر أن..."، "يا من..."), a real situation they know.
+- Best part first: scene 1 gives the most interesting point or the answer's promise, then the rest explains it.
+- Cut the drag: every scene adds something new; no repeating the same idea, no long greetings, no filler.
+- Make it sendable: end with one short sentence that a viewer would want to send to a friend or family member.
+
 STRICT RULES
 1. Use ONLY the events in the SOURCES and KEY FACTS below. Do not add names, numbers, dialogue, places, miracles or any
    detail that is not in them (no Israelite tales, no invented conversations). If you are not sure, leave it out.
