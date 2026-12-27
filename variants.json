@@ -359,5 +359,45 @@
     "holds": "book"
    }
   ]
+ },
+ {
+  "date": "20261227-1634",
+  "format": "town",
+  "video": "7-FQFKTC0Uk",
+  "topic": "Day 4 Weather Whirl",
+  "backdrop": 4,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker bob": "Umbriel|1.0|1.0",
+   "police pam": "Aoede|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Bob",
+    "age": "adult",
+    "gender": "m",
+    "holds": "pizza"
+   },
+   {
+    "name": "Police Pam",
+    "age": "adult",
+    "gender": "f",
+    "holds": "badge"
+   }
+  ]
  }
 ]
