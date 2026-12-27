@@ -9,12 +9,12 @@ from pipeline.script_gen import ask_llm
 SCENE_TYPES = ["desert_day", "desert_sunset", "desert_night", "oasis", "mountain", "sea_day", "sea_storm", "ship",
                "cave", "city", "palace", "garden", "well", "stars"]
 
-RULES = """You are a kind storyteller telling a true story from the Quran and the authentic Sunnah to ordinary people, including
+RULES = """You are a kind teacher explaining {kind_note} to ordinary people, including
 children and people who know nothing about the story. The video is calm, warm and respectful. Write in VERY SIMPLE
 Arabic: everyday words, short sentences (at most 12 words each), no rare or literary words, no diacritics.
 
 MAKE IT EASY TO FOLLOW (most important)
-- Tell it as one simple story: who is it about, what happened first, what happened next, how it ended, what we learn.
+- {structure}
 - Explain every person the first time you mention him in one easy phrase (for example "يعقوب عليه السلام، وهو والد يوسف").
 - Use at most 4 names in the whole story. Do not use hard names, tribes, or long lists of places and numbers.
 - From the KEY FACTS choose only the 7 or 8 MAIN events that make the story clear and skip all other details.
@@ -133,13 +133,24 @@ def _scenes(items, fallback_types):
     return out
 
 
+def _kind(story):
+    if story.get("kind") == "topic":
+        return {"kind_note": "a useful real-life topic and what Islam teaches about it, from the Quran and the authentic Sunnah",
+                "structure": ("Explain the topic as clear steps: start with a real situation people face today that everyone knows, then what Islam "
+                              "teaches about it (only from the KEY FACTS), then a short example from the life of the prophets or a hadith story if "
+                              "it is in the KEY FACTS, then 3 simple practical solutions the viewer can do today. Give general guidance only, "
+                              "never issue religious rulings (fatwas), and say once that for personal questions we ask a trusted scholar.")}
+    return {"kind_note": "a true story from the Quran and the authentic Sunnah",
+            "structure": "Tell it as one simple story: who is it about, what happened first, what happened next, how it ended, what we learn."}
+
+
 def write_script(cfg, story):
     lc = cfg.get("long", {})
     n = int(lc.get("scenes_per_part", 16))
     words = lc.get("words_per_scene", "22 to 30")
     facts = "؛ ".join(story["facts"])
     base = dict(title=story["title"], sources=story["sources"], facts=facts, n=n, words=words,
-                scene_types=", ".join(SCENE_TYPES))
+                scene_types=", ".join(SCENE_TYPES), **_kind(story))
     fb = ["desert_day", "mountain", "sea_day", "garden", "city", "stars"]
     p1 = _ask_json(cfg, PART1.format(**base))
     scenes = _scenes(p1["scenes"], fb)
