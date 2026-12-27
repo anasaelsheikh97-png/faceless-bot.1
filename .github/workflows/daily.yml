@@ -1,9 +1,9 @@
 name: Daily short
 on:
   schedule:
-    - cron: "0 9 * * *"    # 12:00 Riyadh: any other story
+    - cron: "0 9 * * *"    # 12:00 Riyadh: IN THIS TOWN (Day N)
     - cron: "0 15 * * *"   # 18:00 Riyadh: IN THIS TOWN (Day N)
-    - cron: "0 16 * * *"   # 19:00 Riyadh: any other story
+    - cron: "0 16 * * *"   # 19:00 Riyadh: open story (test slot: starts mid-problem now)
   workflow_dispatch:
     inputs:
       format:
@@ -39,7 +39,7 @@ jobs:
         run: pip install bpy || echo "bpy not installed, 2D look will be used"
       - run: python main.py
         env:
-          VIDEO_FORMAT: ${{ github.event.inputs.format || (github.event.schedule == '0 15 * * *' && 'town' || 'open') }}
+          VIDEO_FORMAT: ${{ github.event.inputs.format || ((github.event.schedule == '0 15 * * *' || github.event.schedule == '0 9 * * *') && 'town' || 'open') }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
