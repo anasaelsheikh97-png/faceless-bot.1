@@ -41,7 +41,7 @@ def upload(video_path, title, description, cfg):
             "categoryId": cfg["youtube"]["category_id"],
         },
         "status": {"privacyStatus": cfg["youtube"]["privacy_status"],
-                   "selfDeclaredMadeForKids": False},
+                   "selfDeclaredMadeForKids": bool(cfg["youtube"].get("made_for_kids", False))},
     }
     req = yt.videos().insert(part="snippet,status", body=body,
                              media_body=MediaFileUpload(str(video_path), resumable=True))
