@@ -55,7 +55,10 @@ long:                          # weekly long video: stories of the Quran and aut
   voice_order: ["gemini", "gtts"]
   gemini_voice: "Charon"
   scenes_per_part: 16          # 3 parts x 16 scenes = about 8-10 minutes
-  words_per_scene: "28 to 36"
+  words_per_scene: "22 to 30"
+  tts_timeout: 120
+  tts_attempts: 4
+  tts_style: "Say the following in clear, simple Arabic, in a warm, calm storyteller voice, at a slow gentle pace, as if telling a story to a child:"
   still_width: 2048
   still_height: 1152
   samples: 24

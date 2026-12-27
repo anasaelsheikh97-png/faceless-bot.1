@@ -68,6 +68,9 @@ def main():
     vcfg = dict(cfg)
     vcfg["voice_order"] = lc.get("voice_order", ["gemini", "gtts"])
     vcfg["language_code"] = "ar"
+    vcfg["tts_timeout"] = lc.get("tts_timeout", 120)
+    vcfg["tts_attempts"] = lc.get("tts_attempts", 4)
+    vcfg["tts_style"] = lc.get("tts_style", "")
     voice = lc.get("gemini_voice", "Charon")
     specs = [(s["text"], work / f"v_{i}.mp3", voice, 1.0) for i, s in enumerate(scenes)]
     if test:

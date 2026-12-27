@@ -9,22 +9,29 @@ from pipeline.script_gen import ask_llm
 SCENE_TYPES = ["desert_day", "desert_sunset", "desert_night", "oasis", "mountain", "sea_day", "sea_storm", "ship",
                "cave", "city", "palace", "garden", "well", "stars"]
 
-RULES = """You are a respected Arabic storyteller writing the narration of a calm, warm, respectful documentary for a
-YouTube channel about the stories of the Quran and the authentic Sunnah. Write in SIMPLE MODERN STANDARD ARABIC
-(clear Fusha, short sentences, easy for any listener), fully diacritic-free.
+RULES = """You are a kind storyteller telling a true story from the Quran and the authentic Sunnah to ordinary people, including
+children and people who know nothing about the story. The video is calm, warm and respectful. Write in VERY SIMPLE
+Arabic: everyday words, short sentences (at most 12 words each), no rare or literary words, no diacritics.
+
+MAKE IT EASY TO FOLLOW (most important)
+- Tell it as one simple story: who is it about, what happened first, what happened next, how it ended, what we learn.
+- Explain every person the first time you mention him in one easy phrase (for example "يعقوب عليه السلام، وهو والد يوسف").
+- Use at most 4 names in the whole story. Do not use hard names, tribes, or long lists of places and numbers.
+- From the KEY FACTS choose only the 7 or 8 MAIN events that make the story clear and skip all other details.
+- Say the main idea in different simple words more than once, like a teacher speaking to a child.
+- Finish with ONE simple lesson (at most two), explained in plain words.
 
 STRICT RULES
 1. Use ONLY the events in the SOURCES and KEY FACTS below. Do not add names, numbers, dialogue, places, miracles or any
    detail that is not in them (no Israelite tales, no invented conversations). If you are not sure, leave it out.
-2. Never quote the text of a Quran verse or a hadith (you may misquote). Retell the meaning in your own simple words and
-   mention the surah name and verse numbers only when natural.
+2. Never quote the text of a Quran verse or a hadith (you may misquote). Retell the meaning in your own simple words.
 3. After a prophet's name always say "عليه السلام" (for Muhammad say "صلى الله عليه وسلم" in full words, never a symbol).
    After a companion's name say "رضي الله عنه". Write "الله" with respect, no jokes, no dramatic exaggeration.
 4. The pictures will show only landscapes, places and objects: NEVER describe what a prophet, a companion or an angel
    looks like (face, body, clothes). Narrate the events and the lessons.
-5. Spoken style: each scene is {words} words, one or two complete sentences, no lists, no brackets, no emojis,
-   no Latin letters, numbers written as words.
-6. Warm, human tone. Pose a question now and then to keep the listener thinking.
+5. Spoken style: each scene is {words} words (never fewer than 18), two or three short complete sentences, no lists, no
+   brackets, no emojis, no Latin letters, numbers written as words.
+6. Warm, human tone, as if talking to a child sitting beside you. Ask a simple question now and then.
 
 SCENE TYPES you may choose for the picture of each scene (use the one that fits the place and time of the event,
 and vary them): {scene_types}
@@ -129,7 +136,7 @@ def _scenes(items, fallback_types):
 def write_script(cfg, story):
     lc = cfg.get("long", {})
     n = int(lc.get("scenes_per_part", 16))
-    words = lc.get("words_per_scene", "28 to 36")
+    words = lc.get("words_per_scene", "22 to 30")
     facts = "؛ ".join(story["facts"])
     base = dict(title=story["title"], sources=story["sources"], facts=facts, n=n, words=words,
                 scene_types=", ".join(SCENE_TYPES))

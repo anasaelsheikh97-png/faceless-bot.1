@@ -29,6 +29,11 @@ def _gemini(text, out_path, cfg, voice=None):
     model = cfg["models"].get("gemini_tts_model", "gemini-2.5-flash-preview-tts")
     voice = (voice or cfg["models"].get("gemini_voice", "Kore")).split("|")[0]
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    style = cfg.get("tts_style")
+    timeout = cfg.get("tts_timeout", 60)
+    tries = cfg.get("tts_attempts", 2)
+    if style:
+        text = f"{style}\n\n{text}"
     body = {
         "contents": [{"parts": [{"text": text}]}],
         "generationConfig": {
@@ -37,10 +42,10 @@ def _gemini(text, out_path, cfg, voice=None):
         },
     }
     last = None
-    for attempt in range(2):
+    for attempt in range(tries):
         try:
             r = requests.post(url, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
-                              json=body, timeout=60)
+                              json=body, timeout=timeout)
         except requests.RequestException as e:      # timeouts etc: retry
             last = type(e).__name__
             time.sleep(3)
