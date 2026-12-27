@@ -108,7 +108,8 @@ Rules:
 - The story is about THINGS: an object is the star (a stubborn umbrella, a birthday cake, a lost key...).
   Every character holds something that matters to the story.
 - The first 3 seconds decide everything: line 1 is a hook of MAX 6 words (a question or a strange
-  situation) that makes people stay. No greetings, no slow intro.
+  situation) that makes people stay. No greetings, no slow intro. Start IN THE MIDDLE of the problem (the cake is already
+  falling, the umbrella is already stuck), never with a build-up or an explanation of who is who.
 - Cast: 2 or 3 characters with different names and personalities, plus the narrator "Pete" who tells the story.
   Each character has a distinct look and a "holds" item.
 - Write {lines} very short lines, 6 to 9 words each, one beat per line. Mix narration and dialogue.
