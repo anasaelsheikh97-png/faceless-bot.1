@@ -144,7 +144,7 @@ def main():
     from pipeline.upload import upload, set_thumbnail
     ycfg = {"youtube": {"tags": lc.get("tags", []), "category_id": lc.get("category_id", "27"),
                         "privacy_status": os.environ.get("LONG_PRIVACY") or lc.get("privacy_status", "private"),
-                        "shorts": False, "made_for_kids": lc.get("made_for_kids", True)}}
+                        "shorts": False, "made_for_kids": lc.get("made_for_kids", False)}}
     vid = upload(final, script["title"], desc, ycfg)
     print(f"Uploaded: https://youtu.be/{vid} ({ycfg['youtube']['privacy_status']})", flush=True)
     set_thumbnail(vid, thumb)

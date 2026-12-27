@@ -39,7 +39,7 @@ models:
   gemini_voice: "Kore"
 
 youtube:
-  made_for_kids: true        # true = "made for kids" (comments off, fewer ads); false = general audience
+  made_for_kids: false        # true = "made for kids" (comments off, fewer ads); false = general audience
   privacy_status: "public"   # keep "private" until you have reviewed a few videos, then use "public"
   category_id: "27"           # 27 = Education
   tags: ["in this town", "short stories", "storytime", "funny", "mayor", "new law", "shorts"]
@@ -52,7 +52,7 @@ plain_background: false   # clean one-colour studio backdrop (false = the old ro
 fixed_town: true         # always the same big 3D town (set false for the old rooms)
 
 long:                          # weekly long video: stories of the Quran and authentic Sunnah (Arabic)
-  made_for_kids: true
+  made_for_kids: false
   privacy_status: "private"    # change to "public" after you have watched and approved the first video
   voice_order: ["gemini", "gtts"]
   gemini_voice: "Charon"
