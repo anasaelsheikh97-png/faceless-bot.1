@@ -36,7 +36,7 @@ def upload(video_path, title, description, cfg):
     body = {
         "snippet": {
             "title": title[:100],
-            "description": description + "\n\n#Shorts",
+            "description": description + ("\n\n#Shorts" if cfg["youtube"].get("shorts", True) else ""),
             "tags": cfg["youtube"]["tags"],
             "categoryId": cfg["youtube"]["category_id"],
         },
