@@ -78,7 +78,15 @@ def main():
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=250:d=4", str(p)], check=True)
         audios = [p for _, p, _, _ in specs]
     else:
-        audios = tts.synthesize_all(specs, vcfg)
+        audios = None
+        if os.environ.get("GEMINI_API_KEY") and "gemini" in vcfg["voice_order"]:
+            try:
+                audios = tts.gemini_batched(specs, vcfg, group=int(lc.get("tts_group", 8)))
+                print(f"Voices: {len(audios)} lines made with gemini (batched)", flush=True)
+            except Exception as e:
+                print(f"Batched Gemini voice failed ({str(e)[:120]}); using the normal voice chain", flush=True)
+        if audios is None:
+            audios = tts.synthesize_all(specs, vcfg)
     lens = [LA.audio_len(a) for a in audios]
     print(f"Narration: {sum(lens) / 60:.1f} min", flush=True)
 

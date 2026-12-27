@@ -3,6 +3,7 @@ Kokoro (free, local, many voices) -> ElevenLabs -> Gemini TTS -> gTTS -> Edge TT
 Once a provider fails (e.g. free-plan limits) the next one is used for the rest of the run."""
 import base64
 import os
+import re
 import subprocess
 import time
 
@@ -208,3 +209,59 @@ def synthesize_all(specs, cfg):
                   flush=True)
             errors.append(name)
     raise RuntimeError("All voice providers failed: " + ", ".join(errors))
+
+
+def _silences(path, noise="-32dB", dur=0.3):
+    """[(start, end)] of silent gaps in an audio file."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", f"silencedetect=n={noise}:d={dur}",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
+    return list(zip(starts, ends[:len(starts)]))
+
+
+def _split_group(audio, texts, outs):
+    """Cut one narration made of len(texts) paragraphs into len(texts) files at its longest pauses.
+    Returns False (nothing written) if the cut points look wrong."""
+    n = len(texts)
+    total = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                                  "default=nw=1:nk=1", str(audio)], capture_output=True, text=True).stdout.strip())
+    gaps = [g for g in _silences(audio) if 0.4 < g[0] < total - 0.4]
+    if len(gaps) < n - 1:
+        return False
+    # the n-1 longest pauses are the paragraph breaks
+    cuts = sorted(sorted(gaps, key=lambda g: g[1] - g[0], reverse=True)[:n - 1])
+    bounds = [0.0] + [(a + b) / 2 for a, b in cuts] + [total]
+    words = [max(1, len(t.split())) for t in texts]
+    rate = total / sum(words)
+    for k in range(n):
+        seg = bounds[k + 1] - bounds[k]
+        if not (0.4 * rate * words[k] <= seg <= 2.6 * rate * words[k] + 1.0):
+            return False
+    for k in range(n):
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(audio), "-ss", f"{bounds[k]:.3f}",
+                        "-to", f"{bounds[k + 1]:.3f}", str(outs[k])], check=True)
+    return True
+
+
+def gemini_batched(specs, cfg, group=8):
+    """Fewer Gemini calls (free quota is small): `group` paragraphs per request, cut apart at the pauses.
+    A group that cannot be cut cleanly is voiced line by line. Raises if Gemini fails; the caller falls back."""
+    voice = specs[0][2]
+    for g in range(0, len(specs), group):
+        part = specs[g:g + group]
+        texts = [p[0] for p in part]
+        outs = [p[1] for p in part]
+        joined = tmp = str(outs[0]) + ".group.mp3"
+        _gemini("\n\n".join(texts), joined, cfg, voice)
+        ok = len(part) == 1 or _split_group(joined, texts, outs)
+        if len(part) == 1:
+            os.replace(joined, outs[0])
+        elif not ok:
+            print(f"Voice: group {g // group + 1} could not be cut, voicing it line by line", flush=True)
+            for text, out, v, _ in part:
+                _gemini(text, out, cfg, v)
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        time.sleep(cfg.get("tts_gap", 6))
+    return [p[1] for p in specs]
