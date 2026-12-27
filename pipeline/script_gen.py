@@ -44,6 +44,8 @@ Episodes/laws already used (do NOT repeat or closely resemble):
 {history}
 
 Rules:
+- The law must be understood in 3 seconds by a child: ONE simple, visible, funny action or word (like "saying stop gets you jailed"),
+  no long conditions, no abstract rules.
 - Line 1 is said by the Mayor, MAX 9 words: "In this town, <the new law>!" The law must be something the
   picture can SHOW: it is made of one or two ACTIONS from this list: spin, highfive, hop, dance, backwards
   (walk backwards), freeze, wave, run, fall, clap, bow. Examples: "everyone must spin and high-five!",
