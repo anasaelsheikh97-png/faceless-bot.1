@@ -84,66 +84,12 @@ def build_scene(name):
         wall, floor = PLAIN_COLORS[PLAIN["idx"] % len(PLAIN_COLORS)]
         _box((60, 60, 0.2), (0, 6, -0.1), _srgb(floor), 0, bucket=b)
         _box((60, 0.3, 40), (0, 12, 19), _srgb(wall), 0, bucket=b).visible_shadow = False
-    elif name == "town":      # THE town: the same village in every video
-        G, P = _srgb((110, 180, 90)), _srgb((205, 200, 190))
-        _box((80, 80, 0.2), (0, 6, -0.1), G, 0, bucket=b)                                    # grass
-        _box((26, 9.0, 0.12), (0, 1.0, 0.0), P, 0, bucket=b)                                 # town square
-        _box((80, 3.2, 0.1), (0, 9.5, 0.02), _srgb((80, 80, 92)), 0, bucket=b)               # main road
-        _box((80, 0.2, 0.12), (0, 9.5, 0.06), _srgb((250, 220, 90)), 0, bucket=b)
-        # town hall with clock tower (back centre)
-        _box((9, 5, 6.5), (0, 16, 3.25), _srgb((238, 222, 190)), 0.06, bucket=b)
-        _box((9.8, 5.6, 0.7), (0, 16, 6.8), _srgb((190, 70, 60)), 0.05, bucket=b)
-        _box((2.4, 2.4, 9.5), (0, 15.2, 4.75), _srgb((225, 205, 170)), 0.06, bucket=b)
-        _box((3.0, 3.0, 1.0), (0, 15.2, 10.0), _srgb((190, 70, 60)), 0.05, bucket=b)
-        _box((1.5, 0.15, 1.5), (0, 13.9, 8.2), _srgb((255, 252, 240)), 0.05, bucket=b)       # clock face
-        _box((0.12, 0.2, 0.55), (0, 13.8, 8.35), INK, 0.01, bucket=b)
-        _box((1.6, 0.15, 2.6), (0, 13.45, 1.3), _srgb((110, 70, 45)), 0.04, bucket=b)        # door
-        for x in (-3, 3):
-            _box((1.1, 0.15, 1.4), (x, 13.45, 3.4), _srgb((170, 220, 255)), 0.03, bucket=b)
-        # houses: two rows left and right + both sides of the square
-        cols = [(230, 120, 90), (240, 200, 90), (110, 160, 230), (200, 110, 190), (120, 200, 150), (240, 150, 160)]
-        spots = [(-9.5, 15), (-14, 15), (9.5, 15), (14, 15), (-16, 8), (-16, 3), (-16, -2), (16, 8), (16, 3), (16, -2),
-                 (-12, 20), (-6, 21), (6, 21), (12, 20)]
-        for i, (x, y) in enumerate(spots):
-            hh = 3.4 + (i % 3) * 1.1
-            c = cols[i % len(cols)]
-            _box((4.0, 3.6, hh), (x, y, hh / 2), _srgb(c), 0.06, bucket=b)
-            _box((4.4, 4.0, 0.45), (x, y, hh + 0.2), _srgb((150, 70, 60)), 0.05, bucket=b)    # roof
-            side = -1 if y < 14 and x > 0 else 1
-            fy = y - 1.85 if y >= 14 else y
-            fx = x + (0 if y >= 14 else (-2.05 if x > 0 else 2.05))
-            if y >= 14:
-                _box((0.9, 0.12, 1.7), (x, fy, 0.85), _srgb((95, 62, 42)), 0.02, bucket=b)
-                _box((1.0, 0.12, 0.9), (x + 1.1, fy, hh * 0.62), _srgb((170, 220, 255)), 0.02, bucket=b)
-            else:
-                _box((0.12, 0.9, 1.7), (fx, y, 0.85), _srgb((95, 62, 42)), 0.02, bucket=b)
-        # fountain
-        _box((3.0, 3.0, 0.5), (8.2, 4.0, 0.25), _srgb((170, 170, 180)), 0.1, bucket=b)
-        _box((2.5, 2.5, 0.3), (8.2, 4.0, 0.5), _srgb((110, 190, 245)), 0.05, bucket=b)
-        _box((0.6, 0.6, 1.6), (8.2, 4.0, 1.2), _srgb((170, 170, 180)), 0.08, bucket=b)
-        # trees, benches, lamp posts, market stall
-        for x, y in ((-7, 7), (5, 7), (-12, 10), (12, 11), (-4, 12), (3.5, 12.5)):
-            _box((0.6, 0.6, 2.4), (x, y, 1.2), _srgb((110, 75, 40)), 0.03, bucket=b)
-            _box((2.6, 2.6, 2.2), (x, y, 3.4), _srgb((55, 150, 70)), 0.25, bucket=b)
-        for x in (-4.5, 4.5):
-            _box((2.2, 0.55, 0.14), (x, 6.0, 0.75), _srgb((150, 100, 60)), 0.02, bucket=b)
-            _box((2.2, 0.14, 0.6), (x, 6.3, 1.1), _srgb((150, 100, 60)), 0.02, bucket=b)
-        for x in (-9, -2.2, 2.2, 9):
-            _box((0.25, 0.25, 4.2), (x, 5.4, 2.1), _srgb((70, 70, 80)), 0.02, bucket=b)
-            _box((0.9, 0.5, 0.3), (x, 5.4, 4.3), _srgb((255, 240, 170)), 0.05, bucket=b)
-        _box((3.0, 1.6, 0.15), (-8.5, 3.5, 2.2), _srgb((220, 70, 70)), 0.03, bucket=b)       # stall awning
-        for sx in (-9.7, -7.3):
-            _box((0.12, 0.12, 2.1), (sx, 3.0, 1.05), _srgb((120, 80, 50)), 0.01, bucket=b)
-        _box((2.6, 1.0, 0.9), (-8.5, 3.6, 0.45), _srgb((150, 100, 60)), 0.03, bucket=b)
-        car = [_box((3.4, 1.7, 1.0), (-1.5, 9.6, 0.7), _srgb((70, 130, 220)), 0.12, bucket=b),
-               _box((1.9, 1.6, 0.8), (-1.3, 9.6, 1.5), _srgb((200, 235, 255)), 0.1, bucket=b)]
-        for wx in (-2.5, -0.5):
-            car.append(_box((0.7, 0.2, 0.7), (wx, 8.8, 0.35), INK, 0.1, bucket=b))
-        for o in car:
-            o["anim"], o["bx"] = "car", o.location.x
-        for cx, cz in ((-6, 17), (3, 19), (9, 16), (-13, 18)):
-            c_ = _box((4.0, 1.5, 1.2), (cx, 26, cz), _srgb((255, 255, 255)), 0.4, bucket=b)
-            c_["anim"], c_["bx"] = "cloud", cx
+    elif name == "town":      # THE town: the same village in every video (see pipeline/town.py)
+        try:
+            from pipeline.town import build as _bt
+        except ImportError:
+            from .town import build as _bt
+        _bt(b, _box, _srgb, _mat, INK)
     elif name == "classroom":
         _room(b, (190, 150, 100), (240, 220, 170), (225, 200, 150))
         _box((6, 0.1, 2.6), (0, 7.8, 3.8), _srgb((30, 90, 60)), 0.04, bucket=b)       # blackboard
@@ -540,6 +486,7 @@ def _setup(width, height, samples):
     bpy.ops.object.camera_add(location=(0, -10.5, 3.0), rotation=(math.radians(88.5), 0, 0))
     cam = bpy.context.object
     cam.data.lens = 38
+    cam.data.clip_end = 300
     sc.camera = cam
     bpy.ops.object.light_add(type="SUN", location=(4, -6, 10))
     sun = bpy.context.object
@@ -688,12 +635,27 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                 (-58, -26, 8.4, 7.0, 2.6, 3.0, 3.3, False),    # orbit from the other side
                 (14, -12, 7.0, 5.4, 0.9, 1.6, 3.5, False),     # low hero angle, rising
             ]
-            a0, a1, r0, r1, h0, h1, tz, wide = presets[(li + shot) % 6]
-            ang = math.radians(a0 + (a1 - a0) * sp_)
-            rad, hgt = r0 + (r1 - r0) * sp_, h0 + (h1 - h0) * sp_
-            tx, ty = (0.2 * sx, 2.0) if wide else (sx, py)
-            cam.location = (tx + rad * math.sin(ang) + shake, ty - rad * math.cos(ang), hgt)
-            d_ = Vector((tx, ty, tz)) - Vector(cam.location)
+            grand = (li % 3 == 1) and frames >= 12          # every 3rd line: ONE long cinematic move over the whole line
+            if grand:
+                e_ = p_ = f / max(frames - 1, 1)
+                e_ = p_ * p_ * (3 - 2 * p_)
+                close = ((sx * 0.9, py - 5.8, 3.2), (sx, py, 3.3), 38.0)
+                aerial = ((0.0, -27.0, 15.0), (0.0, 8.0, 1.5), 24.0)
+                crowd_w = ((0.2 * sx, -12.5, 5.2), (0.0, 3.0, 2.4), 32.0)
+                a_, b_ = {0: (close, aerial), 1: (aerial, crowd_w), 2: (crowd_w, aerial)}[(li // 3) % 3]
+                loc = [a_[0][k] + (b_[0][k] - a_[0][k]) * e_ for k in range(3)]
+                tg = [a_[1][k] + (b_[1][k] - a_[1][k]) * e_ for k in range(3)]
+                cam.data.lens = a_[2] + (b_[2] - a_[2]) * e_
+                cam.location = (loc[0] + shake, loc[1], loc[2])
+                d_ = Vector(tg) - Vector(cam.location)
+            else:
+                a0, a1, r0, r1, h0, h1, tz, wide = presets[(li + shot) % 6]
+                ang = math.radians(a0 + (a1 - a0) * sp_)
+                rad, hgt = r0 + (r1 - r0) * sp_, h0 + (h1 - h0) * sp_
+                tx, ty = (0.2 * sx, 2.0) if wide else (sx, py)
+                cam.data.lens = (34.0 if wide else 38.0) + (6.0 if shot % 2 else 0.0) * sp_     # gentle zoom-in on some shots
+                cam.location = (tx + rad * math.sin(ang) + shake, ty - rad * math.cos(ang), hgt)
+                d_ = Vector((tx, ty, tz)) - Vector(cam.location)
             cam.rotation_euler = d_.to_track_quat('-Z', 'Y').to_euler()
             if is_pete:
                 spk.pose(t, t < speech, excited, False, 0.0, -3.2, 0.0, act if act != 'backwards' else None)
@@ -774,7 +736,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         enc = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "18", str(mp4)]
         src = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps_line), "-i", str(fdir / "f_%04d.png")]
         up = f"scale={w}:{h}:flags=lanczos"
-        smooth = (f"minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:"
+        smooth = (f"minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:me=ds:search_param=96:vsbmc=1:"
                   f"scd=fdiff:scd_threshold=8,{up}")
         try:                      # rendered at a low fps (slow Cycles) -> motion-interpolated up to a smooth 30 fps
             if not v.get("interpolate_30fps", True):
