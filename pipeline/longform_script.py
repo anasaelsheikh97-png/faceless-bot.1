@@ -63,7 +63,7 @@ KEY FACTS: {facts}
 
 The previous scenes ended with: {tail}
 
-Write PART 2 of 3: exactly {n} scenes that continue the events (do not repeat anything). Put a "chapter" title on the scene
+Write PART 2 of 3: exactly {n} scenes that continue the events (do not repeat anything). About halfway through, add one short scene that says warmly: if the video is helping you, subscribe and send it to someone who needs it, then continue. Put a "chapter" title on the scene
 where a new stage of the story starts. Return ONLY JSON:
 {{"scenes": [{{"text": "...", "scene": "sea_day", "chapter": "optional"}}]}}"""
 

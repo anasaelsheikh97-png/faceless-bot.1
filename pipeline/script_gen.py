@@ -23,7 +23,8 @@ Rules:
 - First line must be a hook that makes people stay.
 - Split the narration into 5-8 short lines, one idea per line.
 - For each line give 1-2 English stock-footage search keywords that visually fit.
-- Last line should invite a follow or comment, in one short sentence.
+- Last line should invite a follow or comment, in one short sentence. Around the MIDDLE of the story, Pete also adds one
+  very short friendly line (max 6 words) like "Follow so you don't miss tomorrow!" that does not interrupt the story.
 
 Return ONLY JSON in this shape:
 {{"topic": "short topic label",
