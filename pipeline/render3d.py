@@ -531,8 +531,10 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
         bg = SKY.get(name, (0.8, 0.9, 1.0))
         if name in ("street", "town"):  # warm sunset look outdoors, warm lamp-ish light indoors
             sun_obj.data.color, sun_obj.data.energy = (1.0, 0.93, 0.82), 3.6
-        else:
+        elif name == "park":
             sun_obj.data.color, sun_obj.data.energy = (1.0, 0.97, 0.93), 4.0
+        else:   # indoor: pale walls + a strong sun + bright ambient clipped to white (washed out) -> calmer light
+            sun_obj.data.color, sun_obj.data.energy = (1.0, 0.95, 0.88), 2.4
         nt = sc.world.node_tree
         nodes = nt.nodes["Background"]
         if "mixw" not in nt.nodes:    # the camera sees the backdrop colour, but the LIGHT is neutral white
@@ -550,6 +552,8 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
             nt.links.new(mix.outputs[0], out.inputs["Surface"])
         nodes.inputs[0].default_value = (*bg, 1)
         nodes.inputs[1].default_value = 1.0
+        indoor = name not in ("street", "town", "park", "plain")
+        nt.nodes["bgl"].inputs[1].default_value = 0.8 if indoor else 1.4
 
     # cast
     chars = [c for c in script.get("characters", []) if isinstance(c, dict) and c.get("name")]
