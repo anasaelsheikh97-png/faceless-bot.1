@@ -439,5 +439,45 @@
     "holds": "book"
    }
   ]
+ },
+ {
+  "date": "20261228-1701",
+  "format": "town",
+  "video": "3dB8ORNb4H8",
+  "topic": "Day 6 Hop\u2011Freeze Law",
+  "backdrop": 1,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker bob": "Iapetus|1.0|1.0",
+   "officer oak": "Charon|0.96|0.93"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Bob",
+    "age": "adult",
+    "gender": "m",
+    "holds": "pizza"
+   },
+   {
+    "name": "Officer Oak",
+    "age": "old",
+    "gender": "m",
+    "holds": "badge"
+   }
+  ]
  }
 ]
