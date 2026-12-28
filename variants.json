@@ -399,5 +399,45 @@
     "holds": "badge"
    }
   ]
+ },
+ {
+  "date": "20261228-1034",
+  "format": "town",
+  "video": "-NwY6TqtAaU",
+  "topic": "Day 5 Episode",
+  "backdrop": 0,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker bob": "Umbriel|1.0|1.0",
+   "officer olive": "Kore|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Bob",
+    "age": "adult",
+    "gender": "m",
+    "holds": "pizza"
+   },
+   {
+    "name": "Officer Olive",
+    "age": "adult",
+    "gender": "f",
+    "holds": "book"
+   }
+  ]
  }
 ]
