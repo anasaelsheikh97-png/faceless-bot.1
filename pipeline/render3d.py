@@ -272,13 +272,41 @@ def build_prop(kind, parent, bucket):
         B((1.1, 0.7, 0.2), (0, 0, 0.55), (230, 190, 120), 0.07)
     elif kind == "coin":
         B((0.9, 0.12, 0.9), (0, 0, 0.4), (250, 205, 60), 0.12)
+    elif kind == "crown":
+        B((0.9, 0.9, 0.3), (0, 0, 0.3), (250, 205, 60), 0.05)
+        for x, y in ((-0.35, -0.35), (0.35, -0.35), (-0.35, 0.35), (0.35, 0.35), (0, 0)):
+            B((0.18, 0.18, 0.35), (x, y, 0.62), (250, 205, 60), 0.03)
+        _ball(0.1, (0, -0.2, 0.5), _c((220, 50, 70)), parent, bucket)
+    elif kind == "bucket":
+        B((0.85, 0.85, 0.7), (0, 0, 0.3), (70, 130, 220), 0.1)
+        B((0.7, 0.7, 0.05), (0, 0, 0.66), (110, 190, 255), 0.02)
+        B((0.9, 0.06, 0.06), (0, 0, 0.95), (120, 120, 130), 0.01)
+    elif kind == "teddy":
+        _ball(0.45, (0, 0, 0.4), _c((170, 115, 70)), parent, bucket)
+        _ball(0.32, (0, 0, 1.0), _c((170, 115, 70)), parent, bucket)
+        _ball(0.12, (-0.25, 0, 1.25), _c((170, 115, 70)), parent, bucket)
+        _ball(0.12, (0.25, 0, 1.25), _c((170, 115, 70)), parent, bucket)
+        _ball(0.1, (0, -0.28, 0.98), _c((60, 40, 30)), parent, bucket)
+    elif kind == "camera":
+        B((0.95, 0.5, 0.65), (0, 0, 0.4), (50, 50, 58), 0.06)
+        _ball(0.26, (0, -0.3, 0.42), _c((120, 190, 255)), parent, bucket)
+        B((0.25, 0.2, 0.15), (-0.28, 0, 0.8), (230, 60, 60), 0.02)
+    elif kind == "guitar":
+        _ball(0.5, (0, 0, 0.1), _c((200, 120, 60)), parent, bucket)
+        _ball(0.38, (0, 0, 0.72), _c((200, 120, 60)), parent, bucket)
+        B((0.1, 0.08, 1.2), (0, 0, 1.35), (90, 55, 35), 0.01)
+        B((0.2, 0.08, 0.3), (0, 0, 2.0), (60, 40, 30), 0.02)
+    elif kind == "fish":
+        _ball(0.5, (0, 0, 0.5), _c((90, 170, 230)), parent, bucket)
+        B((0.5, 0.06, 0.55), (0.55, 0, 0.5), (60, 130, 200), 0.02)
+        _ball(0.08, (-0.3, -0.35, 0.65), _c((20, 20, 30)), parent, bucket)
     else:
         return False
     return True
 
 
 PROP_KINDS = ["umbrella", "balloon", "sword", "phone", "cake", "key", "book", "ball", "flower",
-              "pizza", "hammer", "trophy", "icecream", "sandwich", "coin"]
+              "pizza", "hammer", "trophy", "icecream", "sandwich", "coin", "crown", "bucket", "teddy", "camera", "guitar", "fish"]
 
 
 # ---------------------------------------------------------------- characters
@@ -454,6 +482,29 @@ class Actor:
             r.rotation_euler = (0, 0, yaw)
             self.hipL.rotation_euler = self.hipR.rotation_euler = zero
             self.shR.rotation_euler, self.shL.rotation_euler = (-1.5, 0, -0.12), (0, 0, 0.12)
+        elif act == "march":
+            sw = 0.8 * S(9 * t)
+            self.hipL.rotation_euler, self.hipR.rotation_euler = (sw, 0, 0), (-sw, 0, 0)
+            self.shL.rotation_euler, self.shR.rotation_euler = (-sw, 0, 0.1), (sw, 0, -0.1)
+            r.location = (x, y, 0.06 * abs(S(9 * t)))
+        elif act == "jumpingjack":
+            k = 0.5 + 0.5 * S(8 * t)
+            r.location = (x, y, 0.4 * abs(S(8 * t)))
+            self.shR.rotation_euler, self.shL.rotation_euler = (0, -1.0 - 1.6 * k, 0), (0, 1.0 + 1.6 * k, 0)
+            self.hipR.rotation_euler, self.hipL.rotation_euler = (0, -0.45 * k, 0), (0, 0.45 * k, 0)
+        elif act == "shiver":
+            r.location = (x + 0.05 * S(45 * t), y, 0)
+            r.rotation_euler = (0, 0, yaw)
+            self.shR.rotation_euler, self.shL.rotation_euler = (-1.3, 0, 0.9), (-1.3, 0, -0.9)
+        elif act == "squat":
+            k = 0.5 + 0.5 * S(5 * t)
+            r.location = (x, y, -0.45 * k)
+            self.hipL.rotation_euler, self.hipR.rotation_euler = (-1.0 * k, 0, 0), (-1.0 * k, 0, 0)
+            self.shR.rotation_euler, self.shL.rotation_euler = (-1.4, 0, 0), (-1.4, 0, 0)
+        elif act == "sway":
+            r.rotation_euler = (0, 0.3 * S(4 * t), yaw)
+            r.location = (x, y, 0)
+            self.shR.rotation_euler, self.shL.rotation_euler = (0, -1.5 + 0.3 * S(4 * t), 0), (0, 1.5 + 0.3 * S(4 * t), 0)
         elif act == "run":
             sw = 1.0 * S(16 * t)
             self.hipL.rotation_euler, self.hipR.rotation_euler = (sw, 0, 0), (-sw, 0, 0)
@@ -461,7 +512,8 @@ class Actor:
             r.location = (x, y, 0.12 * abs(S(8 * t)))
 
 
-ACTIONS = ("spin", "highfive", "hop", "dance", "backwards", "freeze", "wave", "run", "fall", "clap", "bow")
+ACTIONS = ("spin", "highfive", "hop", "dance", "backwards", "freeze", "wave", "run", "fall", "clap", "bow",
+           "march", "jumpingjack", "shiver", "squat", "sway")
 
 
 # ---------------------------------------------------------------- engine

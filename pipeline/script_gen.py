@@ -49,7 +49,7 @@ Rules:
   no long conditions, no abstract rules.
 - Line 1 is said by the Mayor, MAX 9 words: "In this town, <the new law>!" The law must be something the
   picture can SHOW: it is made of one or two ACTIONS from this list: spin, highfive, hop, dance, backwards
-  (walk backwards), freeze, wave, run, fall, clap, bow. Examples: "everyone must spin and high-five!",
+  (walk backwards), freeze, wave, run, fall, clap, bow, march, jumpingjack, shiver, squat, sway. Examples: "everyone must spin and high-five!",
   "everyone must hop everywhere!", "everyone must freeze when the clock rings!". The Mayor, Mia and ALL the
   townspeople then really do it on screen.
 - Every line where the town obeys the law carries "action": the action word(s) joined with "+", e.g.
@@ -70,7 +70,7 @@ Rules:
 - Write {lines} very short lines, 6 to 9 words each, one beat per line. Mix narration (Pete) and dialogue.
   "speaker" MUST be exactly Pete, Mia, Mayor or one of the extra character names (never "Everyone"/"Crowd").
 - A line may add "prop" to hand the speaker an item. Allowed items (use ONLY these): umbrella, balloon, sword,
-  phone, cake, key, book, ball, flower, pizza, hammer, trophy, icecream, sandwich, coin.
+  phone, cake, key, book, ball, flower, pizza, hammer, trophy, icecream, sandwich, coin, crown, bucket, teddy, camera, guitar, fish.
 - Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
 - For each line give 2-3 English keywords and "scene": "town" (always).
 
@@ -109,18 +109,18 @@ Rules:
 - The story is about THINGS: an object is the star (a stubborn umbrella, a birthday cake, a lost key...).
   Every character holds something that matters to the story.
 - The first 3 seconds decide everything: line 1 is a hook of MAX 6 words (a question or a strange
-  situation) that makes people stay. No greetings, no slow intro. Start IN THE MIDDLE of the problem (the cake is already
-  falling, the umbrella is already stuck), never with a build-up or an explanation of who is who.
+  situation) that makes people stay. No greetings, no slow intro. Start IN THE MIDDLE of the problem (the trouble has already
+  started), never with a build-up or an explanation of who is who.
 - Cast: 2 or 3 characters with different names and personalities, plus the narrator "Pete" who tells the story.
   Each character has a distinct look and a "holds" item.
 - Write {lines} very short lines, 6 to 9 words each, one beat per line. Mix narration and dialogue.
   "speaker" MUST be exactly one of the character names or "Pete" (never "Everyone" or other labels).
 - A line may add "prop" to hand the speaker a different item from that point on.
 - Allowed items for "holds" / "prop" (use ONLY these): umbrella, balloon, sword, phone, cake, key, book, ball,
-  flower, pizza, hammer, trophy, icecream, sandwich, coin.
+  flower, pizza, hammer, trophy, icecream, sandwich, coin, crown, bucket, teddy, camera, guitar, fish.
 - Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
 - For each line give 2-3 English stock-footage keywords AND a "scene": exactly one of classroom, courtroom,
-  street, office, home, park, kitchen. Optional "action" per line (spin, highfive, hop, dance, freeze, wave, run, fall, clap, bow) when everyone does something together. Keep the same scene for several lines and change it only when the
+  street, office, home, park, kitchen. Optional "action" per line (spin, highfive, hop, dance, freeze, wave, run, fall, clap, bow, march, jumpingjack, shiver, squat, sway) when everyone does something together. Keep the same scene for several lines and change it only when the
   story moves to a new place.
 - The last line ends the story naturally (a warm, funny or surprising ending, your choice).
 
@@ -324,10 +324,21 @@ def generate_script(cfg, history):
     theme, scene = _pick_theme(history)
     niche = (f"Day {cfg.get('_day', 1)}. The Mayor's new law today (invent something fresh; idea type: {theme}). "
              f"Make it clearly DIFFERENT from earlier laws.")
+    import random as _r
+    _acts = ["spin", "highfive", "hop", "dance", "backwards", "freeze", "wave", "run", "fall", "clap", "bow",
+             "march", "jumpingjack", "shiver", "squat", "sway"]
+    _props = ["umbrella", "balloon", "sword", "phone", "cake", "key", "book", "ball", "flower", "pizza", "hammer", "trophy",
+              "icecream", "sandwich", "coin", "crown", "bucket", "teddy", "camera", "guitar", "fish"]
+    _recent = " ".join(history[-8:]).lower()
+    _fresh = [p_ for p_ in _props if p_ not in _recent] or _props
+    niche_extra = (f" FORCED VARIETY for this episode: the main law actions must be {_r.sample(_acts, 2)[0]} and/or {_r.sample(_acts, 2)[1]}"
+                   f" (do NOT use spin or hop unless they are listed here); the star object is '{_r.choice(_fresh)}'; the second object is '{_r.choice(_fresh)}'.")
+    niche += niche_extra
     if cfg.get("_format") == "open" and style == "story":      # the stand-alone stories (any idea except In This Town)
         import random
         template = STORY_PROMPT_OPEN
-        niche = f"{random.choice(OPEN_SEEDS)}. (Any other story idea is welcome too.)"
+        niche = (f"{random.choice(OPEN_SEEDS)}. (Any other story idea is welcome too.)"
+                 f" The star object must be '{random.choice(_fresh)}' and the main setting must be '{random.choice(['street', 'office', 'home', 'park', 'kitchen', 'classroom', 'courtroom'])}'.")
     prompt = template.format(
         niche=niche, tone=cfg["tone"], language=cfg["language"],
         seconds=cfg["video"]["target_seconds"], words=words,
