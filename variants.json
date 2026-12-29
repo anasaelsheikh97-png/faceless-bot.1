@@ -479,5 +479,45 @@
     "holds": "badge"
    }
   ]
+ },
+ {
+  "date": "20261229-1052",
+  "format": "town",
+  "video": "1wsQndZRcVc",
+  "topic": "Day 7 Spin\u2011Fall Law",
+  "backdrop": 5,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker bob": "Umbriel|1.0|1.0",
+   "grumpy greg": "Charon|0.96|0.93"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Bob",
+    "age": "adult",
+    "gender": "m",
+    "holds": "pizza"
+   },
+   {
+    "name": "Grumpy Greg",
+    "age": "old",
+    "gender": "m",
+    "holds": "sword"
+   }
+  ]
  }
 ]
