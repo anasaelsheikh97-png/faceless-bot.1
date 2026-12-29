@@ -235,6 +235,16 @@ def main():
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     final = join_segments(segments, out_dir / f"short-{stamp}.mp4", work)
+    if cfg.get("sound_bed", True):
+        try:
+            from pipeline.sfx import add_bed
+            t, cuts = 0.0, []
+            for sg in segments:
+                cuts.append(t)
+                t += audio_duration(str(sg))
+            final = add_bed(final, out_dir / f"short-{stamp}-mix.mp4", work, cuts, cfg.get("music_query", "calm happy ukulele"))
+        except Exception as e:
+            print("Sound bed skipped:", str(e)[:120])
     print("Video:", final)
 
     if not args.dry_run:
