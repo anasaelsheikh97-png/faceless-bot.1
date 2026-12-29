@@ -54,7 +54,7 @@ fixed_town: true         # always the same big 3D town (set false for the old ro
 long:                          # weekly long video: stories of the Quran and authentic Sunnah (Arabic)
   made_for_kids: false
   privacy_status: "private"    # change to "public" after you have watched and approved the first video
-  voice_order: ["gemini", "gtts"]
+  voice_order: ["piper", "gtts"]
   gemini_voice: "Charon"
   scenes_per_part: 16          # 3 parts x 16 scenes = about 8-10 minutes
   words_per_scene: "22 to 30"

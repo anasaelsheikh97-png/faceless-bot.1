@@ -3,7 +3,6 @@ on:
   schedule:
     - cron: "0 9 * * *"    # 12:00 Riyadh: IN THIS TOWN (Day N)
     - cron: "0 15 * * *"   # 18:00 Riyadh: IN THIS TOWN (Day N)
-    - cron: "0 16 * * *"   # 19:00 Riyadh: open story (test slot: starts mid-problem now)
   workflow_dispatch:
     inputs:
       format:

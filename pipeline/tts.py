@@ -3,6 +3,8 @@ Kokoro (free, local, many voices) -> ElevenLabs -> Gemini TTS -> gTTS -> Edge TT
 Once a provider fails (e.g. free-plan limits) the next one is used for the rest of the run."""
 import base64
 import os
+import sys
+import pathlib
 import re
 import subprocess
 import time
@@ -120,6 +122,26 @@ def _gtts(text, out_path, cfg, voice=None):
     gTTS(text, lang=cfg.get("language_code", "en"), tld=tld).save(str(out_path))
 
 
+_PIPER_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium"
+
+
+def _piper(text, out_path, cfg, voice=None):
+    """Offline Arabic voice (Piper, ar_JO-kareem): runs on the runner, no quota. Model is downloaded once."""
+    import requests
+    model = pathlib.Path(cfg.get("piper_model", "/tmp/piper/ar_JO-kareem-medium.onnx"))
+    if not model.exists():
+        model.parent.mkdir(parents=True, exist_ok=True)
+        for ext in (".onnx", ".onnx.json"):
+            r = requests.get(_PIPER_URL + ext, timeout=300)
+            r.raise_for_status()
+            pathlib.Path(str(model).replace(".onnx", "") + ext).write_bytes(r.content)
+    wav = str(out_path) + ".piper.wav"
+    subprocess.run([sys.executable, "-m", "piper", "-m", str(model), "-f", wav, "--length-scale", "1.1"],
+                   input=text.encode("utf-8"), check=True, capture_output=True, timeout=180)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, str(out_path)], check=True)
+    os.remove(wav)
+
+
 def _edge(text, out_path, cfg, voice=None):
     import asyncio
     import edge_tts
@@ -148,7 +170,7 @@ def _pitch(path, factor):
 def synthesize(text, out_path, cfg, voice=None, pitch=1.0):
     """voice: a Gemini voice name for this speaker; pitch: fallback voice shift (1.0 = none)."""
     providers = {"kokoro": (None, _kokoro), "elevenlabs": ("ELEVENLABS_API_KEY", _eleven),
-                 "gemini": ("GEMINI_API_KEY", _gemini), "gtts": (None, _gtts), "edge": (None, _edge)}
+                 "gemini": ("GEMINI_API_KEY", _gemini), "gtts": (None, _gtts), "edge": (None, _edge), "piper": (None, _piper)}
     order = cfg.get("voice_order") or ["kokoro", "elevenlabs", "gemini", "gtts", "edge"]
     chain = [(n, providers[n][0], providers[n][1]) for n in order if n in providers]
     errors = []
@@ -178,7 +200,7 @@ def synthesize_all(specs, cfg):
     with the next provider. Returns the list of output paths."""
     order = cfg.get("voice_order") or ["kokoro", "elevenlabs", "gemini", "gtts", "edge"]
     providers = {"kokoro": (None, _kokoro), "elevenlabs": ("ELEVENLABS_API_KEY", _eleven),
-                 "gemini": ("GEMINI_API_KEY", _gemini), "gtts": (None, _gtts), "edge": (None, _edge)}
+                 "gemini": ("GEMINI_API_KEY", _gemini), "gtts": (None, _gtts), "edge": (None, _edge), "piper": (None, _piper)}
     errors = []
     for name in order:
         if name not in providers:
