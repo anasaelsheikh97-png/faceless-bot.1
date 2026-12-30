@@ -55,18 +55,17 @@ Rules:
 - Every line where the town obeys the law carries "action": the action word(s) joined with "+", e.g.
   "spin+highfive". Use it on at least 6 lines (Mia and the Mayor obey too, the crowd does it with them).
   Lines of pure talking or arguing have no "action".
-- Then the story GROWS beat by beat: Mia (the kid) tries to follow it, something goes wrong, the town reacts,
-  the townspeople get angry and go to argue with the Mayor about the law, the Mayor answers, and it ends with
-  a funny, surprising or warm resolution (no forced twist). Last line flows back into line 1 so it loops.
+- The story then follows TODAY'S PLOT below and ends with a funny, surprising or warm resolution. The last line flows back
+  into line 1 so it loops.
 - Put the law in the top-level "law" field (max 9 words, no "In this town"), and short "rule" = "In this town, <law>".
 - Cast: Pete (narrator), Mia (kid girl) and the Mayor are ALWAYS in the story. You may add 1 or 2 other
   characters (baker, police officer, grumpy neighbour...). The "characters" list only needs the EXTRA ones
   (Mia and the Mayor already have fixed looks, you may still give them a "holds" item).
-- STORY SHAPE (keep it simple, ONE problem only, never a second law): 1) the Mayor announces the law, 2) Mia tries it and
-  something funny goes wrong, 3) the Mayor makes it worse, 4) the townspeople argue, 5) one clear funny solution or
-  twist, 6) the last line loops back into line 1.
-- Each line has "crowd": "calm" (normal), "angry" (the townspeople storm over and argue) or "cheer".
-  Use "angry" for at least 3 lines in the middle, then "calm" or "cheer" for the ending.
+- TODAY'S PLOT (this decides the whole story; follow it, do NOT fall back to "law, then everyone argues with the Mayor"):
+  {plot}
+  Keep it ONE clear problem, never a second law. Every episode must feel like a different little story with its own surprise.
+- Each line has "crowd": "calm" (normal), "angry" or "cheer". Use "angry"/"cheer" only where the plot needs the town to react;
+  do not use the same crowd pattern as other episodes.
 - Write {lines} very short lines, 6 to 9 words each, one beat per line. Mix narration (Pete) and dialogue.
   "speaker" MUST be exactly Pete, Mia, Mayor or one of the extra character names (never "Everyone"/"Crowd").
 - A line may add "prop" to hand the speaker an item. Allowed items (use ONLY these): umbrella, balloon, sword,
@@ -299,6 +298,22 @@ def _ask_anthropic(cfg, prompt):
     return msg.content[0].text
 
 
+PLOTS = [
+    "BACKFIRE: the law hurts the Mayor himself the most. He tries to cancel it but cannot until midnight, so Mia helps him survive it.",
+    "LOOPHOLE: Mia finds a clever loophole in the exact words of the law and does the opposite while obeying it; the Mayor tries to close the loophole and fails.",
+    "RIVALS: the baker and the police officer turn the law into a competition, the town picks sides, and the winner is a total surprise.",
+    "MYSTERY: because of the law something goes missing; Mia follows funny clues; the culprit is the Mayor himself, by accident.",
+    "KINDNESS: the law accidentally makes a lonely townsperson friends with everyone; warm ending; the Mayor steals the credit.",
+    "VISITOR: a confused visitor arrives in the middle of the law and breaks it; the town tries to explain; the visitor ends up loving or ruining it.",
+    "ESCALATION: each person adds one silly extra detail to the law until it is absurd; Mia stops everything with one simple sentence.",
+    "EMERGENCY: a small emergency (a runaway cake, a rolling ball, sudden rain) happens and the law makes it hard; the town solves it by using the law in a creative way.",
+    "KID MAYOR: Mia is Mayor for one minute and changes the law into something kind and fun; everyone loves it; the old Mayor gets jealous.",
+    "CONTEST: the law starts a contest for a prize (trophy or crown); someone cheats or there is a tie; the winner is a surprising character.",
+    "SECRET: someone is secretly breaking the law; Mia catches them; the reason is sweet (a surprise gift or party).",
+    "VOTE: the town demands a vote on the law; counting the votes goes hilariously wrong; the law stays but changes in a funny way.",
+]
+
+
 LAW_IDEAS = ["a walking rule", "a talking rule", "a food rule", "a clothing rule", "a greeting rule",
              "a rule about hands and what people hold", "a rule about sounds and noise", "a rule about time",
              "a rule about animals", "a rule about colours", "a rule about doors and houses", "a rule about weather"]
@@ -344,6 +359,7 @@ def generate_script(cfg, history):
         seconds=cfg["video"]["target_seconds"], words=words,
         lines=cfg["video"].get("lines", 12),
         history="\n".join(f"- {h}" for h in history[-60:]) or "(none yet)",
+        plot=__import__("random").choice(PLOTS),
     )
     providers = []
     if os.environ.get("GROQ_API_KEY"):
