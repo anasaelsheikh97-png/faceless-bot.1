@@ -519,5 +519,45 @@
     "holds": "sword"
    }
   ]
+ },
+ {
+  "date": "20261231-1139",
+  "format": "town",
+  "video": "uXHxIyvWNG4",
+  "topic": "Day 8 Squat\u2011Freeze Kindness",
+  "backdrop": 5,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker bob": "Iapetus|1.0|1.0",
+   "officer pam": "Aoede|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Bob",
+    "age": "adult",
+    "gender": "m",
+    "holds": "cake"
+   },
+   {
+    "name": "Officer Pam",
+    "age": "adult",
+    "gender": "f",
+    "holds": "coin"
+   }
+  ]
  }
 ]
