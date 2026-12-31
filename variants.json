@@ -559,5 +559,45 @@
     "holds": "coin"
    }
   ]
+ },
+ {
+  "date": "20261231-1617",
+  "format": "town",
+  "video": "-BmsNkhxAtI",
+  "topic": "Day 9 Color Hop",
+  "backdrop": 3,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker bob": "Umbriel|1.0|1.0",
+   "officer olive": "Callirrhoe|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Bob",
+    "age": "adult",
+    "gender": "m",
+    "holds": "pizza"
+   },
+   {
+    "name": "Officer Olive",
+    "age": "adult",
+    "gender": "f",
+    "holds": "balloon"
+   }
+  ]
  }
 ]
