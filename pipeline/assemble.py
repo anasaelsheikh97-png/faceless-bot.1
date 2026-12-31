@@ -57,15 +57,55 @@ def _chunks(text, max_chars=24):
     return [" ".join(c) for c in out]
 
 
-def _caption_filters(text, speech_dur, workdir, idx, w, h, y="h*0.60"):
+_WHISPER = {}
+
+
+def _word_times(audio):
+    """[(word, start, end)] from Whisper (tiny, on the runner), or None when it is not available."""
+    try:
+        if "m" not in _WHISPER:
+            from faster_whisper import WhisperModel
+            _WHISPER["m"] = WhisperModel("tiny.en", device="cpu", compute_type="int8")
+        segs, _ = _WHISPER["m"].transcribe(str(audio), word_timestamps=True, language="en", beam_size=1)
+        words = [(wd.word.strip(), wd.start, wd.end) for sg in segs for wd in sg.words if wd.word.strip()]
+        return words or None
+    except Exception as e:
+        if not _WHISPER.get("warned"):
+            print("Word timing unavailable, using even timing:", str(e)[:100], flush=True)
+            _WHISPER["warned"] = True
+        return None
+
+
+def _chunk_times(chunks, speech_dur, words):
+    """start time of every chunk from the real word times; None if they look wrong."""
+    n_text = sum(len(c.split()) for c in chunks)
+    if not words or n_text == 0:
+        return None
+    m = len(words)
+    starts, i = [], 0
+    for c in chunks:
+        j = int(round(i * (m - 1) / max(n_text - 1, 1)))
+        starts.append(min(max(words[j][1], 0.0), speech_dur))
+        i += len(c.split())
+    if any(b < a for a, b in zip(starts, starts[1:])):
+        return None
+    starts[0] = 0.0
+    return starts
+
+
+def _caption_filters(text, speech_dur, workdir, idx, w, h, y="h*0.60", audio=None):
     chunks = _chunks(text)
     weights = [max(len(c), 3) for c in chunks]
     total = float(sum(weights))
+    real = _chunk_times(chunks, speech_dur, _word_times(audio)) if audio else None
     filters, t = [], 0.0
     for n, (c, wt) in enumerate(zip(chunks, weights)):
         d = speech_dur * wt / total
         start, end = t, t + d
         t = end
+        if real:
+            start = real[n]
+            end = real[n + 1] if n + 1 < len(real) else speech_dur + 0.3
         if n == len(chunks) - 1:
             end = speech_dur + 0.3
         f = workdir / f"cap_{idx}_{n}.txt"
@@ -95,14 +135,14 @@ def build_segment(clip, audio, text, workdir, idx, cfg, actor=None, listener=Non
                 "eq=contrast=1.06:saturation=1.15,unsharp=5:5:0.7,"
                 "split[a][b];[b]curves=all='0/0 0.78/0 1/1',gblur=sigma=22[g];"
                 "[a][g]blend=all_mode=screen:all_opacity=0.22,vignette=PI/6,"
-                + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
+                + _caption_filters(text, speech, workdir, idx, w, h, cap_y, audio=audio if cfg.get("whisper_captions", True) else None))
     else:
       base = (f"[0:v]scale={pw}:{ph}:force_original_aspect_ratio=increase,"
               f"crop={w}:{h}:x='{px}':y='(ih-oh)/2',"
               f"setsar=1,fps=30,"
               f"eq=contrast=1.08:saturation=1.18:brightness=-0.08,"
               f"vignette=PI/5,"
-              + _caption_filters(text, speech, workdir, idx, w, h, cap_y))
+              + _caption_filters(text, speech, workdir, idx, w, h, cap_y, audio=audio if cfg.get("whisper_captions", True) else None))
     out = workdir / f"seg_{idx}.mp4"
     cmd = ["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(clip), "-i", str(audio)]
     if overlays:     # [(png, start, end, y_fraction)] pop-in cards (rule card, TWIST banner)
