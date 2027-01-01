@@ -45,13 +45,17 @@ Episodes/laws already used (do NOT repeat or closely resemble):
 {history}
 
 Rules:
-- The law must be understood in 3 seconds by a child: ONE simple, visible, funny action or word (like "saying stop gets you jailed"),
-  no long conditions, no abstract rules.
-- Line 1 is said by the Mayor, MAX 9 words: "In this town, <the new law>!" The law must be something the
-  picture can SHOW: it is made of one or two ACTIONS from this list: spin, highfive, hop, dance, backwards
-  (walk backwards), freeze, wave, run, fall, clap, bow, march, jumpingjack, shiver, squat, sway. Examples: "everyone must spin and high-five!",
-  "everyone must hop everywhere!", "everyone must freeze when the clock rings!". The Mayor, Mia and ALL the
+- THE LAW IS THE HOOK. Our best videos were weird, clear LAWS with a funny consequence: "Saying 'Stop' gets you jailed",
+  "Whispering is illegal", "You must shout every truth". Write the law the same way: an ordinary thing that is now
+  FORBIDDEN or COMPULSORY (talking, sneezing, saying a word, a colour, a door, a clock, a food) with a silly punishment or
+  reward, understood by a child in 3 seconds. Not a plain exercise rule like "everyone must hop". The title MUST state the
+  law and promise trouble, in the style "Saying 'Stop' Gets You Jailed - Today's Town Law" (max 70 chars, law first).
+- Line 1 is said by the Mayor, MAX 9 words: "In this town, <the new law>!" The picture must SHOW what happens when the law is
+  broken or obeyed, using one or two ACTIONS from this list: spin, highfive, hop, dance, backwards
+  (walk backwards), freeze, wave, run, fall, clap, bow, march, jumpingjack, shiver, squat, sway. Example: "Sneezing means
+  you must dance!" -> everyone sneezes, then dances. The Mayor, Mia and ALL the
   townspeople then really do it on screen.
+- Line 2 must be a SURPRISE or a problem within 3 seconds (someone breaks the law right away), never a calm explanation.
 - Every line where the town obeys the law carries "action": the action word(s) joined with "+", e.g.
   "spin+highfive". Use it on at least 6 lines (Mia and the Mayor obey too, the crowd does it with them).
   Lines of pure talking or arguing have no "action".
@@ -83,7 +87,7 @@ Return ONLY JSON in this shape:
 {{"topic": "short episode label",
  "law": "everyone must walk backwards",
  "rule": "In this town, everyone must walk backwards",
- "title": "YouTube title under 80 chars",
+ "title": "Law first, promise trouble, under 70 chars (e.g. Saying Stop Gets You Jailed - Today's Town Law)",
  "description": "2 sentence description with 3 hashtags",
  "characters": [{{"name": "Baker Bob", "gender": "m", "skin": "tan", "hair": "brown", "hair_style": "curly",
                   "shirt": "white", "accessory": "none", "age": "adult", "holds": "pizza"}}],
