@@ -672,5 +672,39 @@
     "holds": "fish"
    }
   ]
+ },
+ {
+  "date": "20270101-1650",
+  "format": "open",
+  "video": "FHLLkIBd9Dw",
+  "topic": "Bouncy Key Chaos",
+  "backdrop": 3,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "lina": "Zephyr|1.04|1.07",
+   "max": "Umbriel|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Lina",
+    "age": "teen",
+    "gender": "f",
+    "holds": "key"
+   },
+   {
+    "name": "Max",
+    "age": "adult",
+    "gender": "m",
+    "holds": "ball"
+   },
+   {
+    "name": "Pete",
+    "age": "old",
+    "gender": "m",
+    "holds": "cake"
+   }
+  ]
  }
 ]
