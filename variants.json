@@ -639,5 +639,38 @@
     "holds": "bucket"
    }
   ]
+ },
+ {
+  "date": "20270101-1134",
+  "format": "town",
+  "video": "pCY2laakElE",
+  "topic": "Day 11 Squat\u2011Freeze Friendship",
+  "backdrop": 0,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker ben": "Umbriel|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Ben",
+    "age": "adult",
+    "gender": "m",
+    "holds": "fish"
+   }
+  ]
  }
 ]
