@@ -71,7 +71,8 @@ Rules:
 - A line may add "prop" to hand the speaker an item. Allowed items (use ONLY these): umbrella, balloon, sword,
   phone, cake, key, book, ball, flower, pizza, hammer, trophy, icecream, sandwich, coin, crown, bucket, teddy, camera, guitar, fish.
 - Plain spoken words only: no emojis, no stage directions, no speaker names inside the text.
-- For each line give 2-3 English keywords and "scene": "town" (always).
+- For each line give 2-3 English keywords and "scene": "town" = outside in the town (plaza, streets, the houses seen from outside).
+  {inside_rule}
 
 Look options for EXTRA characters (use ONLY these values):
  skin: light, tan, brown, dark | hair: brown, black, red, blonde, gray, blue, white, pink
@@ -319,6 +320,20 @@ LAW_IDEAS = ["a walking rule", "a talking rule", "a food rule", "a clothing rule
              "a rule about animals", "a rule about colours", "a rule about doors and houses", "a rule about weather"]
 
 
+def _inside_rule(cfg):
+    """Most episodes visit the INSIDE of a town building so the town feels big and alive."""
+    import random as _rr
+    if not cfg.get("town_interiors", True) or _rr.random() > 0.7:
+        return 'Every line uses "scene": "town" this episode.'
+    place = _rr.choice([("home", "inside Mia's house (living room)"), ("kitchen", "inside the baker's kitchen"),
+                        ("courtroom", "inside the Town Hall"), ("classroom", "inside the town school"),
+                        ("office", "inside the Mayor's office")])
+    return (f'IMPORTANT: for 3 or 4 lines IN A ROW in the middle of the story use "scene": "{place[0]}" '
+            f'(the characters go {place[1]}); the first 3 and the last 2 lines stay "town". '
+            f'A line right before going inside should say they are going in (e.g. "Let us go inside!") '
+            f'and the line after coming back out should say so.')
+
+
 def _pick_theme(history):
     import random
     return random.choice(LAW_IDEAS), "town"
@@ -360,6 +375,7 @@ def generate_script(cfg, history):
         lines=cfg["video"].get("lines", 12),
         history="\n".join(f"- {h}" for h in history[-60:]) or "(none yet)",
         plot=__import__("random").choice(PLOTS),
+        inside_rule=_inside_rule(cfg),
     )
     providers = []
     if os.environ.get("GROQ_API_KEY"):

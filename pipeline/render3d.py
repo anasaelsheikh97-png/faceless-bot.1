@@ -572,7 +572,14 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     PLAIN["idx"] = sum(ord(ch) for ch in str(script.get("topic", ""))) % len(PLAIN_COLORS)
     SKY["plain"] = _srgb(PLAIN_COLORS[PLAIN["idx"]][0])
     FIXED = bool(cfg.get("fixed_town", True))
-    scenes = {n: build_scene(n) for n in (["town"] if FIXED else ["plain"] if PLAIN["on"] else SCENES[:-2])}
+    INTERIORS = ("home", "kitchen", "classroom", "courtroom", "office")
+    use_int = FIXED and bool(cfg.get("town_interiors", True)) and any(
+        str(l.get("scene", "")).lower() in INTERIORS for l in script.get("lines", []))
+    names = (["town"] if FIXED else ["plain"] if PLAIN["on"] else SCENES[:-2])
+    if use_int:       # only build the rooms this episode actually visits
+        names += sorted({str(l.get("scene", "")).lower() for l in script.get("lines", [])
+                         if str(l.get("scene", "")).lower() in INTERIORS})
+    scenes = {n: build_scene(n) for n in names}
 
     shot_len = float(cfg.get('video', {}).get('render_shot_seconds', 1.1))
 
@@ -642,7 +649,7 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
     for li, (line, dur) in enumerate(zip(script["lines"], durations)):
         t0 = time.time()
         sname = str(line.get("scene", scene_name)).lower()
-        scene_name = "town" if FIXED else "plain" if PLAIN["on"] else (sname if sname in SCENES else scene_name)
+        scene_name = (sname if (use_int and sname in scenes) else "town") if FIXED else "plain" if PLAIN["on"] else (sname if sname in SCENES else scene_name)
         show_scene(scene_name)
         who = str(line.get("speaker", "Pete")).strip().lower()
         is_pete = who == "pete" or who not in actors
@@ -691,14 +698,15 @@ def render_story(script, durations, workdir, cfg, speaker_voices=None):
                 (-58, -26, 8.4, 7.0, 2.6, 3.0, 3.3, False),    # orbit from the other side
                 (14, -12, 7.0, 5.4, 0.9, 1.6, 3.5, False),     # low hero angle, rising
             ]
-            grand = (li % 3 == 1) and frames >= 12          # every 3rd line: ONE long cinematic move over the whole line
+            grand = ((li % 3 == 1) and frames >= 12) or (li == 0 and frames >= 8 and FIXED)          # every 3rd line: ONE long cinematic move over the whole line
             if grand:
                 e_ = p_ = f / max(frames - 1, 1)
                 e_ = p_ * p_ * (3 - 2 * p_)
                 close = ((sx * 0.9, py - 5.8, 3.2), (sx, py, 3.3), 38.0)
                 aerial = ((0.0, -27.0, 15.0), (0.0, 8.0, 1.5), 24.0)
                 crowd_w = ((0.2 * sx, -12.5, 5.2), (0.0, 3.0, 2.4), 32.0)
-                a_, b_ = {0: (close, aerial), 1: (aerial, crowd_w), 2: (crowd_w, aerial)}[(li // 3) % 3]
+                establish = ((-9.0 + 0.6 * sx, -21.0, 7.5), (0.0, 11.0, 3.2), 24.0)     # opening: wide view of the town, then in
+                a_, b_ = (establish, close) if li == 0 else {0: (close, aerial), 1: (aerial, crowd_w), 2: (crowd_w, aerial)}[(li // 3) % 3]
                 loc = [a_[0][k] + (b_[0][k] - a_[0][k]) * e_ for k in range(3)]
                 tg = [a_[1][k] + (b_[1][k] - a_[1][k]) * e_ for k in range(3)]
                 cam.data.lens = a_[2] + (b_[2] - a_[2]) * e_
