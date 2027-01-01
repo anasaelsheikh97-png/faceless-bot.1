@@ -599,5 +599,45 @@
     "holds": "balloon"
    }
   ]
+ },
+ {
+  "date": "20270101-1057",
+  "format": "town",
+  "video": "OcqftntN_2U",
+  "topic": "Day 10 Hop\u2011Freeze Balloon Bash",
+  "backdrop": 1,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker bob": "Umbriel|1.0|1.0",
+   "officer ollie": "Iapetus|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Bob",
+    "age": "adult",
+    "gender": "m",
+    "holds": "cake"
+   },
+   {
+    "name": "Officer Ollie",
+    "age": "adult",
+    "gender": "m",
+    "holds": "bucket"
+   }
+  ]
  }
 ]
