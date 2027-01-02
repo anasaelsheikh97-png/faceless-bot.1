@@ -19,8 +19,8 @@ video:
   crowd: 8                  # background extras (0 = none)
   render_shot_seconds: 1.6  # a new camera shot about every 1.6 s (the camera also moves inside each shot)
   interpolate_30fps: true
-  lines: 22                 # more lines = faster cuts (about 2-3 seconds each)
-  target_seconds: 55        # Shorts must be under 60s
+  lines: 11                 # about 2.5 seconds each: SHORT loopable Shorts (the early hits were ~25s, replays 110-200%)
+  target_seconds: 28        # the videos that got views were 20-30s; 55s ones get ~0
   width: 1080
   height: 1920
   clips_per_video: 6
