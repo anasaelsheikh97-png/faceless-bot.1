@@ -706,5 +706,38 @@
     "holds": "cake"
    }
   ]
+ },
+ {
+  "date": "20270102-0954",
+  "format": "town",
+  "video": "jPDcFGTcAcM",
+  "topic": "Day 12",
+  "backdrop": 3,
+  "voices": {
+   "pete": "Puck|1.0|1.0",
+   "mia": "Autonoe|1.06|1.16",
+   "mayor": "Fenrir|0.97|0.93",
+   "baker ben": "Iapetus|1.0|1.0"
+  },
+  "characters": [
+   {
+    "name": "Mia",
+    "age": "kid",
+    "gender": "f",
+    "holds": null
+   },
+   {
+    "name": "Mayor",
+    "age": "adult",
+    "gender": "m",
+    "holds": null
+   },
+   {
+    "name": "Baker Ben",
+    "age": "adult",
+    "gender": "m",
+    "holds": "cake"
+   }
+  ]
  }
 ]
